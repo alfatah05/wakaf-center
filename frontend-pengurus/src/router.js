@@ -2,6 +2,7 @@ import { toast } from './components/toast.js';
 import { key } from './components/card.js';
 import { rp } from './utils/format.js';
 import { state, wakif, donatur, donasi, keluar, SIMPAN, baris } from './data/dummy.js';
+import { beforeLeave, afterEnter, sheet, gagal } from './native.js';
 import { menu } from './pages/menu.js';
 import { programMenu } from './pages/program-menu.js';
 import { login } from './pages/login.js';
@@ -51,23 +52,25 @@ addEventListener('change',e=>{const el=e.target;
  if(el.id=='bulan'){state.bulanPilih=el.value;render()}});
 addEventListener('input',e=>{if(e.target.id=='luasBaru')app.querySelector('[data-rp]').value=e.target.value?(e.target.value*3000000).toLocaleString('id-ID'):''});
 addEventListener('click',e=>{const h=e.target.closest('[data-hapus]');
- if(h){if(!h.dataset.yakin){h.dataset.yakin=1;h.textContent='Ketuk lagi untuk menghapus';return}
-  const d=h.dataset.hapus=='d';(d?donasi:keluar).splice(state.editId,1);toast('Catatan dihapus');location.hash=d?'infaq':'pengeluaran'}
+ if(h){const d=h.dataset.hapus=='d';sheet('Hapus catatan?','Catatan yang dihapus tidak bisa dikembalikan.',()=>{
+  (d?donasi:keluar).splice(state.editId,1);toast('Catatan dihapus');location.hash=d?'infaq':'pengeluaran'});return}
  if(e.target.closest('#csv')){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+baris().map(r=>r.map(x=>`"${x}"`).join(';')).join('\n')],{type:'text/csv'}));a.download='laporan-wakaf.csv';a.click()}});
 function render(){
+ beforeLeave();
  let h=location.hash.slice(1);const m=h.match(/^p(\d)$/);if(m){state.cur=+m[1];h='program-detail'}
  const d=h.match(/^d(\d+)$/);if(d){state.dn=+d[1];h='keanggotaan'}
  state.unggah='';state.sampulBaru='';state.editId=-1;
  const e=h.match(/^e-([dk])(\d+)$/);if(e){state.editId=+e[2];h=e[1]=='d'?'infaq-form':'pengeluaran-form'}
  const t=h.match(/^t(\d+)_(\d+)$/);if(t){state.tx=[+t[1],+t[2]];h='transaksi-detail'}
  const k=P[h]?h:'dashboard';
- app.innerHTML=P[k]();
+ let html;try{html=P[k]()}catch(err){html=gagal()}
+ app.innerHTML=html;
  if(k=='program-edit'&&state.sampul[state.cur]){const l=[...app.querySelectorAll('label')].find(l=>l.textContent.includes('Foto sampul'));l&&tampilSampul(l,state.sampul[state.cur])}
  document.querySelector('meta[name=theme-color]').content='#f4f5f7';
- window.lucide&&lucide.createIcons();scrollTo(0,0);
+ window.lucide&&lucide.createIcons();afterEnter(app);
 }
 addEventListener('hashchange',render);
-addEventListener('submit',e=>{e.preventDefault();const F=e.target;SIMPAN[F.dataset.k]?.([...F.querySelectorAll('input,select,textarea')].map(x=>x.type=='file'?'':x.value));toast(F.dataset.msg);location.hash=F.dataset.go});
+addEventListener('submit',e=>{e.preventDefault();const F=e.target;const btn=F.querySelector('button');if(btn?.disabled)return;if(btn)btn.disabled=true;try{SIMPAN[F.dataset.k]?.([...F.querySelectorAll('input,select,textarea')].map(x=>x.type=='file'?'':x.value));toast(F.dataset.msg);location.hash=F.dataset.go}catch(err){if(btn)btn.disabled=false;toast('Gagal menyimpan')}});
 addEventListener('click',e=>{const b=e.target.closest('[data-t]');b&&toast(b.dataset.t)});
 addEventListener('click',e=>{const m=e.target.closest('.more');if(m){e.preventDefault();state.cur=+m.dataset.p;location.hash='program-form'}});
 addEventListener('keydown',e=>{if(e.key=='Enter'&&e.target.classList.contains('more')){e.preventDefault();e.target.click()}});
@@ -96,6 +99,7 @@ addEventListener('keydown',e=>{
  if(b){if(e.key!='Tab')e.preventDefault();pilih(b.dataset.n)}
 });
 addEventListener('click',e=>{const r=e.target.closest('tr[data-go]');if(r)location.hash=r.dataset.go});
+addEventListener('click',e=>{if(e.target.closest('#coba'))render()});
 function sejajar(){const th=app.querySelector('.wakif th:last-child'),v=document.getElementById('total');if(th&&v&&v.style)v.style.width=th.offsetWidth+'px'}
 addEventListener('hashchange',sejajar);addEventListener('resize',sejajar);addEventListener('input',sejajar);
 render();sejajar();document.fonts&&document.fonts.ready.then(sejajar);
