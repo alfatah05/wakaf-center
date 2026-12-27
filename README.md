@@ -17,5 +17,5 @@ backend/ (CodeIgniter 4), frontend-pengurus/ dan landing/ (Vite), database/, doc
 Kalau folder backend dipindah, cukup ubah path di api/index.php. Domain sama, jadi tidak perlu CORS.
 
 ## Status
-Sudah ada: skema, login, daftar/detail program beserta perhitungan, catat pemasukan, cari wakif.
-Belum: rute lain, upload, tampilan (acuan: frontend-pengurus/mockup/).
+Sudah ada: skema, `admin:buat`, login, logout, `auth/me`, filter sesi. Halaman pengurus terkunci sebelum login. Angka program masih data dummy sampai tahap berikutnya.
+Belum: rute data selain auth, upload.

@@ -18,6 +18,16 @@ class Auth extends BaseController
         return $this->response->setJSON(['nama' => $u->nama]);
     }
 
+    public function me()
+    {
+        $u = db_connect()->table('users')->select('id, nama, username')->where(['id' => session('user_id'), 'aktif' => 1])->get()->getRow();
+        if (! $u) {
+            session()->destroy();
+            return $this->response->setStatusCode(401)->setJSON(['pesan' => 'Belum masuk']);
+        }
+        return $this->response->setJSON(['nama' => $u->nama, 'username' => $u->username]);
+    }
+
     public function logout()
     {
         session()->destroy();

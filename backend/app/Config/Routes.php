@@ -5,6 +5,7 @@ $routes->post('auth/login', 'Auth::login');
 $routes->get('publik/wakif', 'Publik::cari');
 $routes->group('', ['filter' => 'login'], static function ($r) {
     $r->post('auth/logout', 'Auth::logout');
+    $r->get('auth/me', 'Auth::me');
     $r->get('programs', 'Programs::index');
     $r->get('programs/(:num)', 'Programs::show/$1');
     $r->post('transaksi', 'Transaksi::create');
