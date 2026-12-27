@@ -3,7 +3,8 @@
 backend/ (CodeIgniter 4), frontend-pengurus/ dan landing/ (Vite), database/, docs/, deploy/
 
 ## Jalankan di komputer
-1. Buat database `wakaf`, impor `database/schema.sql`.
+1. Impor `database/schema.sql`. Berkas itu membuat database `wakaf` lalu seluruh tabelnya:
+   `mysql -u root -p < database/schema.sql`
 2. backend: `composer install`, salin `env.contoh` menjadi `.env`, `php spark admin:buat`, `php spark db:seed WakafSeeder`, `php spark serve`
 3. frontend-pengurus: `npm install && npm run dev` (http://localhost:5173/admin/)
 4. landing: `npm install && npm run dev` (http://localhost:5174)
@@ -17,7 +18,7 @@ Yang perlu cocok setelah seed: luas 22 m², wakaf diterima Rp5.500.000, donasi R
     /home/akun/public_html/         isi landing/dist
     /home/akun/public_html/admin/   isi frontend-pengurus/dist
     /home/akun/public_html/api/     deploy/api-index.php (jadi index.php), deploy/api.htaccess (jadi .htaccess)
-.env server: CI_ENVIRONMENT = production, app.baseURL = 'https://domainmu/api/', cookie.secure = true. Folder writable/ dan writable/uploads harus bisa ditulis (755, pemilik akun hosting).
+.env server: CI_ENVIRONMENT = production, app.baseURL = 'https://domainmu/api/', cookie.secure = true. Di cPanel database biasanya dibuat dari panel dan namanya berawalan akun; ubah `wakaf` di dua baris awal `schema.sql` supaya sama dengan nama itu, lalu impor. Folder writable/ dan writable/uploads harus bisa ditulis (755, pemilik akun hosting).
 Kalau folder backend dipindah, cukup ubah path di api/index.php. Domain sama, jadi tidak perlu CORS.
 Naikkan `post_max_size` dan `upload_max_filesize` minimal 8M. Gambar diterima hanya JPG, PNG, atau WebP, maksimal 2 MB. Butuh ekstensi GD.
 
