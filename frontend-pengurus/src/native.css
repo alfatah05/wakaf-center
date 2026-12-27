@@ -1,21 +1,5 @@
 html, body { overscroll-behavior: none; }
 body { overflow-x: hidden; }
-main.is-nav { position: relative; overflow: hidden; }
-main.is-nav .page-layer {
-  display: grid;
-  gap: var(--gap);
-  grid-template-columns: minmax(0, 1fr);
-  min-width: 0;
-  background: var(--bg);
-}
-main.is-nav .page-layer.in { position: relative; }
-main.is-nav .page-layer.out {
-  position: absolute;
-  top: 0;
-  left: var(--s);
-  right: var(--s);
-  pointer-events: none;
-}
 button, .btn, a, summary, .ic, .menu a, tr[data-go] {
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;

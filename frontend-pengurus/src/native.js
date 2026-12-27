@@ -6,7 +6,6 @@ let index = 0;
 let onYes = null;
 let queued = false;
 let onShow = () => {};
-let job = 0;
 
 function here() { return location.hash || '#dashboard'; }
 function norm(h) {
@@ -52,49 +51,13 @@ export function backTo(fallback) {
 export function swap(app, html) {
   const next = here();
   const same = view !== '' && next === view;
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const back = dir < 0;
   if (view && next !== view) pos.set(view, scrollY);
-  const token = ++job;
-  const live = app.querySelector(':scope > .page-layer.in');
-  if (live) {
-    app.classList.remove('is-nav');
-    app.innerHTML = live.innerHTML;
-  }
-  const remember = () => { view = next; dir = 0; };
-  if (same || view === '' || reduce || typeof app.animate !== 'function') {
-    app.classList.remove('is-nav');
-    app.innerHTML = html;
-    if (!same) scrollTo(0, back ? (pos.get(next) || 0) : 0);
-    remember();
-    return;
-  }
-  const old = document.createElement('div');
-  old.className = 'page-layer out';
-  while (app.firstChild) old.appendChild(app.firstChild);
-  const neu = document.createElement('div');
-  neu.className = 'page-layer in';
-  neu.innerHTML = html;
-  old.style.zIndex = back ? '2' : '1';
-  neu.style.zIndex = back ? '1' : '2';
-  app.classList.add('is-nav');
-  app.append(old, neu);
-  scrollTo(0, back ? (pos.get(next) || 0) : 0);
-  const ease = 'cubic-bezier(.22,.61,.36,1)';
-  old.animate(
-    [{ transform: 'translate3d(0,0,0)' }, { transform: `translate3d(${back ? '100%' : '-100%'},0,0)` }],
-    { duration: 220, easing: ease, fill: 'forwards' },
-  );
-  neu.animate(
-    [{ transform: `translate3d(${back ? '-100%' : '100%'},0,0)` }, { transform: 'translate3d(0,0,0)' }],
-    { duration: 220, easing: ease, fill: 'forwards' },
-  ).onfinish = () => {
-    if (token !== job) return;
-    app.classList.remove('is-nav');
-    app.innerHTML = neu.innerHTML;
-    remember();
-  };
-  remember();
+  app.classList.remove('is-nav');
+  app.innerHTML = html;
+  if (!same) scrollTo(0, back ? (pos.get(next) || 0) : 0);
+  view = next;
+  dir = 0;
 }
 
 export function sheet(judul, teks, yes) {
