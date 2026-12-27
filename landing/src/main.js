@@ -1,5 +1,6 @@
 import './style.css';
 import { esc } from './api.js';
+import { masukHTML, sayaHTML, simpanWakif, wakifTersimpan } from './dashboard.js';
 import {
   HARGA, TARGET_M2, TARGET_DANA, masjid, program, wakif, pengeluaran,
   m2Terdaftar, danaWakaf, danaDonasi, terkumpul, BELUM_BAYAR, kekurangan,
@@ -23,7 +24,8 @@ const seri = n => Array.from({ length: n }, (_, i) => {
 const bulan12 = seri(12);
 const bulan24 = seri(24);
 
-app.innerHTML = `
+function halaman() {
+  return `
 <header class="site-header">
   <div class="wrap top">
     <a class="brand" href="#isi">${logo}<span><b>Wakaf Center</b><small>${esc(masjid.nama)}</small></span></a>
@@ -35,6 +37,7 @@ app.innerHTML = `
       <a href="#transparansi">Transparansi</a>
       <a href="#tanya">Tanya jawab</a>
     </nav>
+    <a class="btn fill dash-btn" href="${wakifTersimpan() < 0 ? '#masuk' : '#saya'}">${I('user')}<span class="dash-label">Dashboard</span></a>
     <button class="nav-toggle" id="nav-toggle" type="button" aria-expanded="false" aria-controls="nav" aria-label="Menu">${I('menu')}</button>
   </div>
 </header>
@@ -138,14 +141,14 @@ app.innerHTML = `
     <div class="kepala"><h2>Transparansi</h2><p class="mute">Angka di bawah sama dengan data contoh pengurus. Geser tabel ke samping bila muatannya panjang.</p></div>
     <div id="pengeluaran">
       <h3>Pengeluaran</h3>
-      <div class="tbl"><table>
+      <div class="tbl biasa"><table>
         <thead><tr><th>Judul</th><th>Tanggal</th><th>Nominal</th></tr></thead>
         <tbody>${pengeluaran.length ? pengeluaran.map(x => `<tr><td>${esc(x.ket)}</td><td>${esc(x.tgl)}</td><td>${rp(x.n)}</td></tr>`).join('') : '<tr><td colspan="3">Belum ada pengeluaran yang dicatat.</td></tr>'}</tbody>
       </table></div>
     </div>
     <div id="pemasukan">
       <h3>Pemasukan per bulan</h3>
-      <div class="tbl"><table>
+      <div class="tbl biasa"><table>
         <thead><tr><th>Bulan</th><th>Pemasukan wakif</th><th>Donasi</th><th>Total</th></tr></thead>
         <tbody>${bulan12.map((b, i) => {
           const masuk = i === 0 ? danaWakaf : 0;
@@ -157,7 +160,7 @@ app.innerHTML = `
     </div>
     <div id="wakif">
       <h3>Daftar wakif</h3>
-      <div class="tbl"><table>
+      <div class="tbl lebar"><table>
         <thead><tr><th>No</th><th>Nama</th><th>Alamat</th><th>Luas wakaf</th><th>Nominal</th>${bulan24.map(b => `<th>${b.pendek}</th>`).join('')}<th>Total</th><th>Sisa</th></tr></thead>
         <tbody>${wakif.map((w, i) => `<tr><td>${i + 1}</td><td>${esc(w[0])}</td><td>${esc(w[1])}</td><td>${w[2]} m²</td><td>${rp(w[3])}</td>${bulan24.map((_, n) => `<td>${n === 0 ? rp(w[4]) : '-'}</td>`).join('')}<td>${rp(w[4])}</td><td>${rp(Math.max(0, w[3] - w[4]))}</td></tr>`).join('')}</tbody>
       </table></div>
@@ -165,55 +168,94 @@ app.innerHTML = `
   </section>
 
   <section class="blok tanya" id="tanya">
-    <div class="kepala"><h2>Tanya jawab</h2></div>
-    <details open><summary>Apakah halaman ini sudah menerima pendaftaran?</summary><p>Belum. Simulasi hanya menghitung. Pencatatan wakif masih dilakukan pengurus.</p></details>
-    <details><summary>Mengapa dana terkumpul kecil dibanding luas yang terdaftar?</summary><p>${m2Terdaftar} m² sudah terdaftar, tetapi pembayarannya diangsur. Yang masuk ke kas baru ${rp(danaWakaf)}, ditambah donasi ${rp(danaDonasi)}.</p></details>
-    <details><summary>Apakah nama saya terlihat publik?</summary><p>Ya. Daftar wakif menampilkan nama asli, RT, dan luas. Portal untuk melihat rincian setoran sendiri masih menyusul.</p></details>
-    <details><summary>Ke mana saya mengirim dana?</summary><p>Nomor bendahara, rekening, dan gambar QRIS belum dipasang. Jangan transfer ke nomor yang tidak tercantum di halaman ini.</p></details>
+    <div class="kepala"><h2>Tanya jawab</h2><p class="mute">Ketentuan program ini, bukan fatwa.</p></div>
+    <details open><summary>Apa yang diserahkan saat berwakaf di program ini?</summary><p>Lahan untuk perluasan masjid. Satu meter dihitung ${rp(HARGA)}. Target program ${TARGET_M2} m². Nama wakif, luas, dan sisa kewajiban dicatat. Ini berbeda dari donasi yang tidak mengikat meter.</p></details>
+    <details><summary>Apakah tanah yang sudah diwakafkan bisa diminta kembali?</summary><p>Tidak. Wakaf menyerahkan manfaat harta untuk masjid dan tidak kembali menjadi milik pribadi. Yang masih berjalan hanyalah angsuran yang belum lunas, sesuai nominal dan jangka waktu yang dicatat pengurus.</p></details>
+    <details><summary>Bagaimana angsuran dihitung?</summary><p>Nominal sama dengan luas dikali ${rp(HARGA)}, lalu dibagi jumlah bulan yang disepakati. Setoran yang sudah masuk tampil di dashboard wakif, per bulan dan di riwayat.</p></details>
+    <details><summary>Apa beda wakaf dan donasi?</summary><p>Wakaf tercatat atas nama, dengan luas dan sisa tagihan. Donasi lewat QRIS menambah kas program tanpa menambah meter atas nama seseorang.</p></details>
+    <details><summary>Siapa yang mengelola dana, dan bagaimana saya melihat setoran sendiri?</summary><p>Pengurus masjid yang mencatat pemasukan dan pengeluaran. Rinciannya ada di bagian transparansi. Untuk setoran sendiri, buka Dashboard dan pilih nama yang tercatat. Belum ada kata sandi. Gambar QRIS resmi juga belum dipasang. Jangan mengirim dana ke nomor yang tidak tertulis di halaman ini.</p></details>
   </section>
 
-  <footer class="footer">
-    <div>
+  <section class="blok" id="lokasi">
+    <div class="kepala"><h2>Lokasi</h2></div>
+    <article class="kartu lokasi">
       <b>${esc(masjid.nama)}</b>
       <p class="mute">${esc(masjid.alamat)}<br>Wanajaya, Cibitung, Bekasi</p>
-      <p><a href="/admin/">Halaman pengurus</a></p>
-    </div>
-    <iframe class="peta" title="Peta kawasan Pesona Gading Cibitung 2" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.openstreetmap.org/export/embed.html?bbox=107.102%2C-6.250%2C107.128%2C-6.229&layer=mapnik&marker=-6.2397%2C107.1148"></iframe>
-    <p class="note">Titik peta adalah kawasan Wanajaya, bukan pin persis bangunan masjid. <a href="https://www.openstreetmap.org/?mlat=-6.2397&mlon=107.1148#map=16/-6.2397/107.1148">Buka di OpenStreetMap</a></p>
-  </footer>
+      <iframe class="peta" title="Peta kawasan Pesona Gading Cibitung 2" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.openstreetmap.org/export/embed.html?bbox=107.102%2C-6.250%2C107.128%2C-6.229&layer=mapnik&marker=-6.2397%2C107.1148"></iframe>
+      <p class="note">Titik peta adalah kawasan Wanajaya, bukan pin persis bangunan masjid. <a href="https://www.openstreetmap.org/?mlat=-6.2397&mlon=107.1148#map=16/-6.2397/107.1148">Buka di OpenStreetMap</a></p>
+    </article>
+  </section>
 </div>
 </div>`;
-
-function hitung() {
-  const luas = Number(document.getElementById('luas').value);
-  const dur = Number(document.getElementById('dur').value);
-  const el = document.getElementById('hasil');
-  if (!(luas >= 0.25) || !(dur >= 1)) {
-    el.innerHTML = '<p class="mute">Isi luas minimal 0,25 m² dan durasi minimal 1 bulan.</p>';
-    return;
-  }
-  const nominal = luas * HARGA;
-  const angsur = nominal / dur;
-  el.innerHTML = `<p class="mute">Nominal wakaf</p><b>${rp(nominal)}</b><p class="mute">Angsuran per bulan, ${dur} kali</p><b class="oranye">${rp(angsur)}</b><p class="note">Hitungan ini tidak mengirim data dan tidak mendaftarkan wakaf.</p>`;
-  document.querySelector('#tabel-sim tbody').innerHTML = [0.5, 1, 1.5, 2].map(n => `<tr><td>${String(n).replace('.', ',')} m²</td><td>${rp(HARGA)}</td><td>${rp(n * HARGA)}</td><td>${dur}</td><td>${rp(n * HARGA / dur)}</td></tr>`).join('');
 }
-document.getElementById('hitung').addEventListener('input', hitung);
-document.getElementById('hitung').addEventListener('click', e => {
-  const b = e.target.closest('[data-luas]');
-  if (!b) return;
-  document.getElementById('luas').value = b.dataset.luas;
-  hitung();
-});
-document.getElementById('nav-toggle').addEventListener('click', () => {
-  const nav = document.getElementById('nav');
-  const open = nav.classList.toggle('open');
-  document.getElementById('nav-toggle').setAttribute('aria-expanded', String(open));
-});
-document.getElementById('nav').addEventListener('click', e => {
-  if (e.target.closest('a')) {
-    document.getElementById('nav').classList.remove('open');
-    document.getElementById('nav-toggle').setAttribute('aria-expanded', 'false');
+
+function ikon() {
+  window.lucide && lucide.createIcons();
+}
+
+function bindHome() {
+  function hitung() {
+    const luas = Number(document.getElementById('luas').value);
+    const dur = Number(document.getElementById('dur').value);
+    const el = document.getElementById('hasil');
+    if (!(luas >= 0.25) || !(dur >= 1)) {
+      el.innerHTML = '<p class="mute">Isi luas minimal 0,25 m² dan durasi minimal 1 bulan.</p>';
+      return;
+    }
+    const nominal = luas * HARGA;
+    const angsur = nominal / dur;
+    el.innerHTML = `<p class="mute">Nominal wakaf</p><b>${rp(nominal)}</b><p class="mute">Angsuran per bulan, ${dur} kali</p><b class="oranye">${rp(angsur)}</b><p class="note">Hitungan ini tidak mengirim data dan tidak mendaftarkan wakaf.</p>`;
+    document.querySelector('#tabel-sim tbody').innerHTML = [0.5, 1, 1.5, 2].map(n => `<tr><td>${String(n).replace('.', ',')} m²</td><td>${rp(HARGA)}</td><td>${rp(n * HARGA)}</td><td>${dur}</td><td>${rp(n * HARGA / dur)}</td></tr>`).join('');
   }
-});
-hitung();
-window.lucide && lucide.createIcons();
+  document.getElementById('hitung').addEventListener('input', hitung);
+  document.getElementById('hitung').addEventListener('click', e => {
+    const b = e.target.closest('[data-luas]');
+    if (!b) return;
+    document.getElementById('luas').value = b.dataset.luas;
+    hitung();
+  });
+  document.getElementById('nav-toggle').addEventListener('click', () => {
+    const nav = document.getElementById('nav');
+    const open = nav.classList.toggle('open');
+    document.getElementById('nav-toggle').setAttribute('aria-expanded', String(open));
+  });
+  document.getElementById('nav').addEventListener('click', e => {
+    if (e.target.closest('a')) {
+      document.getElementById('nav').classList.remove('open');
+      document.getElementById('nav-toggle').setAttribute('aria-expanded', 'false');
+    }
+  });
+  hitung();
+}
+
+function bindDash() {
+  document.querySelectorAll('[data-wakif]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      simpanWakif(btn.dataset.wakif);
+      if (location.hash === '#saya') tampil();
+      else location.hash = '#saya';
+    });
+  });
+}
+
+let layar = '';
+function tampil() {
+  const hash = location.hash;
+  const dash = hash === '#masuk' || hash === '#saya';
+  const next = dash ? hash : 'home';
+  if (next === 'home' && layar === 'home') return;
+  layar = next;
+  if (next === 'home') {
+    app.innerHTML = halaman();
+    bindHome();
+  } else {
+    const i = wakifTersimpan();
+    app.innerHTML = hash === '#saya' && i >= 0 ? sayaHTML(i) : masukHTML();
+    bindDash();
+    scrollTo(0, 0);
+  }
+  ikon();
+}
+
+window.addEventListener('hashchange', tampil);
+tampil();
