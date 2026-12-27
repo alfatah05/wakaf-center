@@ -19,17 +19,34 @@ class App extends BaseConfig
     public string $baseURL = 'http://localhost:8080/';
 
     /**
-     * Allowed Hostnames in the Site URL other than the hostname in the baseURL.
-     * If you want to accept multiple Hostnames, set this.
-     *
-     * E.g.,
-     * When your site URL ($baseURL) is 'http://example.com/', and your site
-     * also accepts 'http://media.example.com/' and 'http://accounts.example.com/':
-     *     ['media.example.com', 'accounts.example.com']
-     *
      * @var list<string>
      */
-    public array $allowedHostnames = [];
+    public array $allowedHostnames = [
+        'wakaf-center.nbil.my.id',
+        'app-wakaf.nbil.my.id',
+        'localhost',
+        '127.0.0.1',
+    ];
+
+    public function __construct()
+    {
+        parent::__construct();
+
+        if (PHP_SAPI === 'cli' || empty($_SERVER['HTTP_HOST'])) {
+            return;
+        }
+
+        $host = strtolower(preg_replace('/:\d+$/', '', $_SERVER['HTTP_HOST']));
+        if (! in_array($host, $this->allowedHostnames, true)) {
+            return;
+        }
+
+        $https = (! empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+            || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+        $uri = $_SERVER['REQUEST_URI'] ?? '/';
+        $prefix = str_starts_with($uri, '/api/') || $uri === '/api' ? '/api/' : '/';
+        $this->baseURL = ($https ? 'https://' : 'http://') . $_SERVER['HTTP_HOST'] . $prefix;
+    }
 
     /**
      * --------------------------------------------------------------------------

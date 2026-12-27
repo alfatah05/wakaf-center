@@ -1,8 +1,9 @@
 <?php
-// Salin menjadi public_html/api/index.php
-// backend/ ada di sebelahnya, satu folder utama: public_html/api dan public_html/backend
+// Salin menjadi landing-page/api/index.php dan app-admin/api/index.php.
+// backend/ sejajar dengan kedua folder itu.
 define('FCPATH', __DIR__ . DIRECTORY_SEPARATOR);
-require FCPATH . '../backend/app/Config/Paths.php';
+chdir(FCPATH);
+require dirname(__DIR__, 2) . '/backend/app/Config/Paths.php';
 $paths = new Config\Paths();
 require $paths->systemDirectory . '/Boot.php';
 exit(CodeIgniter\Boot::bootWeb($paths));

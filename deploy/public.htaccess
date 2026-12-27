@@ -1,13 +1,10 @@
-# public_html/.htaccess — landing tetap di alamat /, admin di /admin/, API di /api/
+# Taruh di akar landing-page dan app-admin.
+# Berkas yang ada (index.html, assets) dilayani langsung. Jangan mengarah ke folder /admin.
 Options -Indexes
 <IfModule mod_rewrite.c>
 	RewriteEngine On
-
 	RewriteRule ^backend(/|$) - [F,L]
-	RewriteRule ^(admin|api|landing)(/|$) - [L]
-
-	RewriteCond %{DOCUMENT_ROOT}/landing/$1 -f
-	RewriteRule ^(.+)$ landing/$1 [L]
-
-	RewriteRule ^ landing/index.html [L]
+	RewriteCond %{REQUEST_FILENAME} -f [OR]
+	RewriteCond %{REQUEST_FILENAME} -d
+	RewriteRule ^ - [L]
 </IfModule>
