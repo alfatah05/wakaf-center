@@ -1,0 +1,13 @@
+# public_html/.htaccess — landing tetap di alamat /, admin di /admin/, API di /api/
+Options -Indexes
+<IfModule mod_rewrite.c>
+	RewriteEngine On
+
+	RewriteRule ^backend(/|$) - [F,L]
+	RewriteRule ^(admin|api|landing)(/|$) - [L]
+
+	RewriteCond %{DOCUMENT_ROOT}/landing/$1 -f
+	RewriteRule ^(.+)$ landing/$1 [L]
+
+	RewriteRule ^ landing/index.html [L]
+</IfModule>

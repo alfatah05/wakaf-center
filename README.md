@@ -13,20 +13,41 @@ Tanpa seeder, program "Pengadaan lahan" ada dan semua angka nol. `WakafSeeder` m
 
 Yang perlu cocok setelah seed: luas 22 m², wakaf diterima Rp5.500.000, donasi Rp1.500.000, terkumpul Rp7.000.000, belum dibayar Rp60.500.000. Setoran di atas sisa ditolak. Membatalkan transaksi mengembalikan angka karena saldo dihitung ulang, bukan disimpan.
 
-## Hosting satu server
-    /home/akun/wakaf-backend/       isi backend/ (termasuk vendor/)
-    /home/akun/public_html/         isi landing/dist
-    /home/akun/public_html/admin/   isi frontend-pengurus/dist
-    /home/akun/public_html/api/     deploy/api-index.php (jadi index.php), deploy/api.htaccess (jadi .htaccess)
-.env server: CI_ENVIRONMENT = production, app.baseURL = 'https://domainmu/api/', cookie.secure = true. Di cPanel database biasanya dibuat dari panel dan namanya berawalan akun; ubah `wakaf` di dua baris awal `schema.sql` supaya sama dengan nama itu, lalu impor. Folder writable/ dan writable/uploads harus bisa ditulis (755, pemilik akun hosting).
-Kalau folder backend dipindah, cukup ubah path di api/index.php. Domain sama, jadi tidak perlu CORS.
-Naikkan `post_max_size` dan `upload_max_filesize` minimal 8M. Gambar diterima hanya JPG, PNG, atau WebP, maksimal 2 MB. Butuh ekstensi GD.
+## Naik ke server
+Tiga bagian ini satu tingkat di dalam `public_html`. Tidak ada folder aplikasi di luarnya.
 
-Cadangkan database sebelum pembaruan:
+```
+public_html/
+  landing/     isi hasil build landing
+  admin/       isi hasil build aplikasi pengurus
+  backend/     salinan folder backend (kode, vendor, .env, writable)
+  api/         pintu API, dua berkas saja
+  .htaccess    dari deploy/public.htaccess
+```
+
+Database **bukan** folder. Itu ada di MySQL. Jangan menyalin backend ke dalam database.
+
+1. Build di komputer:
+   - `frontend-pengurus`: `npm install && npm run build`
+   - `landing`: `npm install && npm run build`
+   - `backend`: `composer install` (boleh juga di server)
+2. Salin `landing/dist/` menjadi `public_html/landing/`.
+3. Salin `frontend-pengurus/dist/` menjadi `public_html/admin/`.
+4. Salin seluruh `backend/` menjadi `public_html/backend/`. Di dalamnya sudah ada `vendor/` dan `.env` (`CI_ENVIRONMENT = production`, `app.baseURL = 'https://domainmu/api/'`, `cookie.secure = true`).
+5. Buat `public_html/api/`: `deploy/api-index.php` jadi `index.php`, `deploy/api.htaccess` jadi `.htaccess`.
+6. Salin `deploy/public.htaccess` menjadi `public_html/.htaccess`.
+7. Impor `database/schema.sql` lewat phpMyAdmin atau `mysql`. Di cPanel nama database sering berawalan akun; samakan kata `wakaf` di dua baris awal `schema.sql` dan di `.env`.
+8. `public_html/backend/writable/` harus bisa ditulis PHP (755 atau 775, pemilik akun hosting).
+
+Alamatnya tetap `/` untuk landing, `/admin/` untuk pengurus, `/api/` untuk backend. Landing di-build dengan alamat `/`, jadi berkasnya tinggal di folder `landing/` dan `.htaccess` yang meneruskan permintaan. Folder `backend/` ditolak kalau dibuka dari browser.
+
+Naikkan `post_max_size` dan `upload_max_filesize` minimal 8M. Gambar hanya JPG, PNG, atau WebP, maksimal 2 MB. Butuh ekstensi GD.
+
+Cadangkan database sebelum pembaruan. Simpan berkas sql di folder home akun, jangan di dalam `public_html`:
 ```
 mysqldump -u pengguna -p wakaf > wakaf-$(date +%F).sql
 ```
-Simpan berkas itu di luar public_html. Pulihkan dengan `mysql -u pengguna -p wakaf < berkas.sql`.
+Pulihkan dengan `mysql -u pengguna -p wakaf < berkas.sql`.
 
 Di HP, buka situs lewat HTTPS lalu pasang dari menu browser (tambah ke layar utama). Service worker admin tidak menyimpan jawaban `/api/`.
 
