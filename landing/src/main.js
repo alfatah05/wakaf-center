@@ -3,19 +3,25 @@ import { esc } from './api.js';
 import {
   HARGA, TARGET_M2, TARGET_DANA, masjid, program, wakif, pengeluaran,
   m2Terdaftar, danaWakaf, danaDonasi, terkumpul, BELUM_BAYAR, kekurangan,
-  BULAN, pemasukanBulan, donasiBulan,
+  BULAN,
 } from './data.js';
 
 const rp = n => 'Rp' + Math.round(n).toLocaleString('id-ID');
 const I = n => `<i data-lucide="${n}"></i>`;
 const persen = (a, b) => Math.round(a / b * 100);
 const logo = `<svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="14" fill="#1a73e8"/><path d="M24 9v4M24 13c-7 4-11 8-11 13h22c0-5-4-9-11-13ZM13 26v11h22V26M20 37v-4a4 4 0 0 1 8 0v4" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-const bulanPendek = Array.from({ length: 24 }, (_, i) => BULAN[i % 12].slice(0, 3) + ' ' + (26 + (i / 12 | 0)));
 const totalKeluar = pengeluaran.reduce((t, x) => t + x.n, 0);
 const stat = (href, ic, judul, nilai) => `<a class="stat" href="${href}"><span class="grow"><small>${I(ic)}${judul}</small><b>${nilai}</b></span>${I('chevron-right')}</a>`;
 
 const app = document.querySelector('#app');
-const tanahPct = (m2Terdaftar / TARGET_M2) * 100;
+const AWAL = { y: 2026, m: 11 };
+const seri = n => Array.from({ length: n }, (_, i) => {
+  const m = (AWAL.m + i) % 12;
+  const y = AWAL.y + Math.floor((AWAL.m + i) / 12);
+  return { nama: BULAN[m] + ' ' + y, pendek: BULAN[m].slice(0, 3) + ' ' + String(y).slice(2) };
+});
+const bulan12 = seri(12);
+const bulan24 = seri(24);
 
 app.innerHTML = `
 <header class="site-header">
@@ -76,11 +82,12 @@ app.innerHTML = `
     </div>
     <div class="kartu program-lay">
       <img src="/hero.jpg" width="1792" height="1008" alt="" loading="lazy">
-      <div>
-        <p><b>${m2Terdaftar} / ${TARGET_M2} m²</b> · ${persen(m2Terdaftar, TARGET_M2)}% luas terdaftar</p>
-        <div class="bar tanah" role="img" aria-label="Progres luas ${persen(m2Terdaftar, TARGET_M2)} persen"><i style="width:${tanahPct}%"></i></div>
-        <div class="land" role="img" aria-label="Peta ${TARGET_M2} meter persegi, ${m2Terdaftar} meter sudah diwakafkan">${Array.from({ length: TARGET_M2 }, (_, i) => `<i style="--p:${Math.max(0, Math.min(1, m2Terdaftar - i)) * 100}%"></i>`).join('')}</div>
-        <p class="note">1 kotak = 1 m². Kotak biru sudah diwakafkan.</p>
+      <div class="tanah">
+        <small class="judul-dana">${I('map')}Tanah wakaf</small>
+        <div class="land" role="img" aria-label="${m2Terdaftar} dari ${TARGET_M2} meter persegi sudah diwakafkan">${Array.from({ length: TARGET_M2 }, (_, i) => `<i style="--p:${Math.max(0, Math.min(1, m2Terdaftar - i)) * 100}%"></i>`).join('')}</div>
+        <div class="key" style="--c:var(--g)"><span>Sudah diwakafkan</span><b>${m2Terdaftar} m²</b></div>
+        <div class="key"><span>Belum ada wakif</span><b>${TARGET_M2 - m2Terdaftar} m²</b></div>
+        <small class="note">1 kotak = 1 m², ${rp(HARGA)} per meter</small>
       </div>
     </div>
   </section>
@@ -113,7 +120,7 @@ app.innerHTML = `
     </div>
     <div class="tbl" id="tabel-sim">
       <table>
-        <thead><tr><th>Harga (per meter)</th><th>Jumlah</th><th>Masa (bulan)</th><th>Biaya per bulan</th></tr></thead>
+        <thead><tr><th>Luas</th><th>Harga (per meter)</th><th>Jumlah</th><th>Masa (bulan)</th><th>Biaya per bulan</th></tr></thead>
         <tbody></tbody>
       </table>
     </div>
@@ -140,14 +147,19 @@ app.innerHTML = `
       <h3>Pemasukan per bulan</h3>
       <div class="tbl"><table>
         <thead><tr><th>Bulan</th><th>Pemasukan wakif</th><th>Donasi</th><th>Total</th></tr></thead>
-        <tbody>${BULAN.map((b, i) => `<tr><td>${b} 2026</td><td>${pemasukanBulan[i] ? rp(pemasukanBulan[i]) : '-'}</td><td>${donasiBulan[i] ? rp(donasiBulan[i]) : '-'}</td><td>${pemasukanBulan[i] + donasiBulan[i] ? rp(pemasukanBulan[i] + donasiBulan[i]) : '-'}</td></tr>`).join('')}</tbody>
+        <tbody>${bulan12.map((b, i) => {
+          const masuk = i === 0 ? danaWakaf : 0;
+          const don = i === 0 ? danaDonasi : 0;
+          const tot = masuk + don;
+          return `<tr><td>${b.nama}</td><td>${masuk ? rp(masuk) : '-'}</td><td>${don ? rp(don) : '-'}</td><td>${tot ? rp(tot) : '-'}</td></tr>`;
+        }).join('')}</tbody>
       </table></div>
     </div>
     <div id="wakif">
       <h3>Daftar wakif</h3>
       <div class="tbl"><table>
-        <thead><tr><th>No</th><th>Nama</th><th>Alamat</th><th>Luas wakaf</th><th>Nominal</th>${bulanPendek.map(b => `<th>${b}</th>`).join('')}<th>Total</th><th>Sisa</th></tr></thead>
-        <tbody>${wakif.map((w, i) => `<tr><td>${i + 1}</td><td>${esc(w[0])}</td><td>${esc(w[1])}</td><td>${w[2]} m²</td><td>${rp(w[3])}</td>${bulanPendek.map((_, n) => `<td>${n === 11 ? rp(w[4]) : '-'}</td>`).join('')}<td>${rp(w[4])}</td><td>${rp(Math.max(0, w[3] - w[4]))}</td></tr>`).join('')}</tbody>
+        <thead><tr><th>No</th><th>Nama</th><th>Alamat</th><th>Luas wakaf</th><th>Nominal</th>${bulan24.map(b => `<th>${b.pendek}</th>`).join('')}<th>Total</th><th>Sisa</th></tr></thead>
+        <tbody>${wakif.map((w, i) => `<tr><td>${i + 1}</td><td>${esc(w[0])}</td><td>${esc(w[1])}</td><td>${w[2]} m²</td><td>${rp(w[3])}</td>${bulan24.map((_, n) => `<td>${n === 0 ? rp(w[4]) : '-'}</td>`).join('')}<td>${rp(w[4])}</td><td>${rp(Math.max(0, w[3] - w[4]))}</td></tr>`).join('')}</tbody>
       </table></div>
     </div>
   </section>
@@ -183,7 +195,7 @@ function hitung() {
   const nominal = luas * HARGA;
   const angsur = nominal / dur;
   el.innerHTML = `<p class="mute">Nominal wakaf</p><b>${rp(nominal)}</b><p class="mute">Angsuran per bulan, ${dur} kali</p><b class="oranye">${rp(angsur)}</b><p class="note">Hitungan ini tidak mengirim data dan tidak mendaftarkan wakaf.</p>`;
-  document.querySelector('#tabel-sim tbody').innerHTML = [0.5, 1, 1.5, 2].map(n => `<tr><td>${rp(HARGA)}</td><td>${String(n).replace('.', ',')} m²</td><td>${dur}</td><td>${rp(n * HARGA / dur)}</td></tr>`).join('');
+  document.querySelector('#tabel-sim tbody').innerHTML = [0.5, 1, 1.5, 2].map(n => `<tr><td>${String(n).replace('.', ',')} m²</td><td>${rp(HARGA)}</td><td>${rp(n * HARGA)}</td><td>${dur}</td><td>${rp(n * HARGA / dur)}</td></tr>`).join('');
 }
 document.getElementById('hitung').addEventListener('input', hitung);
 document.getElementById('hitung').addEventListener('click', e => {
