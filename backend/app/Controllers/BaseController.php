@@ -42,8 +42,47 @@ abstract class BaseController extends Controller
 
         // Caution: Do not edit this line.
         parent::initController($request, $response, $logger);
+    }
 
-        // Preload any models, libraries, etc, here.
-        // $this->session = service('session');
+    protected function gagal(string $pesan, int $kode = 422)
+    {
+        return $this->response->setStatusCode($kode)->setJSON(['pesan' => $pesan]);
+    }
+
+    protected function jejak($db, string $aksi, $programId = null): void
+    {
+        $db->table('audit_log')->insert([
+            'user_id' => session('user_id'),
+            'program_id' => $programId,
+            'aksi' => $aksi,
+        ]);
+    }
+
+    protected function gambar(?string $data): ?string
+    {
+        if ($data === null || $data === '') {
+            return null;
+        }
+        if (! preg_match('#^data:image/(jpeg|png|webp);base64,#', $data)) {
+            throw new \InvalidArgumentException('Gambar harus JPG, PNG, atau WebP');
+        }
+        $bin = base64_decode(substr($data, (int) strpos($data, ',') + 1), true);
+        if ($bin === false || strlen($bin) < 32 || strlen($bin) > 2_000_000) {
+            throw new \InvalidArgumentException('Ukuran gambar maksimal 2 MB');
+        }
+        $info = @getimagesizefromstring($bin);
+        $jenis = [IMAGETYPE_JPEG => 'jpg', IMAGETYPE_PNG => 'png', IMAGETYPE_WEBP => 'webp'];
+        if (! $info || ! isset($jenis[$info[2]])) {
+            throw new \InvalidArgumentException('Berkas bukan gambar yang valid');
+        }
+        $nama = bin2hex(random_bytes(16)) . '.' . $jenis[$info[2]];
+        $dir = WRITEPATH . 'uploads';
+        if (! is_dir($dir) && ! mkdir($dir, 0755, true) && ! is_dir($dir)) {
+            throw new \RuntimeException('Folder unggahan tidak bisa dibuat');
+        }
+        if (file_put_contents($dir . DIRECTORY_SEPARATOR . $nama, $bin) === false) {
+            throw new \RuntimeException('Gambar gagal disimpan');
+        }
+        return $nama;
     }
 }

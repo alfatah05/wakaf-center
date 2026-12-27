@@ -1,4 +1,4 @@
-const CACHE = 'wakaf-admin-v2';
+const CACHE = 'wakaf-admin-v3';
 
 self.addEventListener('install', event => {
   self.skipWaiting();
@@ -16,7 +16,7 @@ self.addEventListener('fetch', event => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (url.origin !== self.location.origin) return;
+  if (url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
   event.respondWith(
     fetch(req).then(res => {
       if (res.ok) {

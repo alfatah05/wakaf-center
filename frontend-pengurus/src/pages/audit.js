@@ -9,4 +9,4 @@ import {
   masjid, set, kumpul, persen, sum, perBulan, trxList, baris, luasTotal,
 } from '../data/dummy.js';
 
-export function audit(){return head('Riwayat aktivitas','program-detail')+`<section class="box menuk">${list([['Mencatat pemasukan Rp250.000','Admin, 26 Des 09.12'],['Membatalkan transaksi','Admin, 22 Des 19.40']])}</section>`}
+export function audit(){return head('Riwayat aktivitas','program-detail')+(state.jejak.length?`<section class="box menuk">${list(state.jejak)}</section>`:'<section class="box"><small>Belum ada aktivitas.</small></section>')}

@@ -1,30 +1,30 @@
 import './style.css';
-import { esc } from './api.js';
-import { masukHTML, sayaHTML, bindPortal, wakifTersimpan } from './dashboard.js';
+import { esc, api } from './api.js';
+import { masukHTML, sayaHTML, bindPortal, wakifTersimpan, ambilWakif } from './dashboard.js';
 import {
   HARGA, TARGET_M2, TARGET_DANA, masjid, program, wakif, pengeluaran,
   m2Terdaftar, danaWakaf, danaDonasi, terkumpul, BELUM_BAYAR, kekurangan,
-  BULAN,
+  BULAN, pasang, masuk12, donasi12, bayar24, mulai,
 } from './data.js';
 
 const rp = n => 'Rp' + Math.round(n).toLocaleString('id-ID');
 const I = n => `<i data-lucide="${n}"></i>`;
 const persen = (a, b) => Math.round(a / b * 100);
 const logo = `<svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="14" fill="#1a73e8"/><path d="M24 9v4M24 13c-7 4-11 8-11 13h22c0-5-4-9-11-13ZM13 26v11h22V26M20 37v-4a4 4 0 0 1 8 0v4" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-const totalKeluar = pengeluaran.reduce((t, x) => t + x.n, 0);
 const stat = (href, ic, judul, nilai) => `<a class="stat" href="${href}"><span class="grow"><small>${I(ic)}${judul}</small><b>${nilai}</b></span>${I('chevron-right')}</a>`;
 
 const app = document.querySelector('#app');
-const AWAL = { y: 2026, m: 11 };
-const seri = n => Array.from({ length: n }, (_, i) => {
-  const m = (AWAL.m + i) % 12;
-  const y = AWAL.y + Math.floor((AWAL.m + i) / 12);
-  return { nama: BULAN[m] + ' ' + y, pendek: BULAN[m].slice(0, 3) + ' ' + String(y).slice(2) };
-});
-const bulan12 = seri(12);
-const bulan24 = seri(24);
 
 function halaman() {
+  const totalKeluar = pengeluaran.reduce((t, x) => t + x.n, 0);
+  const [y0, m0] = String(mulai || '2026-12-01').split('-').map(Number);
+  const seri = n => Array.from({ length: n }, (_, i) => {
+    const m = (m0 - 1 + i) % 12;
+    const y = y0 + Math.floor((m0 - 1 + i) / 12);
+    return { nama: BULAN[m] + ' ' + y, pendek: BULAN[m].slice(0, 3) + ' ' + String(y).slice(2) };
+  });
+  const bulan12 = seri(12);
+  const bulan24 = seri(24);
   return `
 <header class="site-header">
   <div class="wrap top">
@@ -133,7 +133,7 @@ function halaman() {
     <div class="kepala"><h2>Donasi lewat QRIS</h2><p class="mute">Donasi tanpa nama dicatat terpisah dari angsuran wakif. Gambar QRIS resmi belum dipasang.</p></div>
     <article class="kotak qris">
       <b>${I('qr-code')} QRIS</b>
-      <div class="placeholder"><span>Gambar QRIS belum dipasang.<br>Jangan memindai kode dari sumber lain.</span></div>
+      <div class="placeholder">${program.qris ? `<img src="${esc(program.qris)}" alt="QRIS resmi" width="280" height="280">` : `<span>Gambar QRIS belum dipasang.<br>Jangan memindai kode dari sumber lain.</span>`}</div>
     </article>
   </section>
 
@@ -151,8 +151,8 @@ function halaman() {
       <div class="tbl biasa"><table>
         <thead><tr><th>Bulan</th><th>Pemasukan wakif</th><th>Donasi</th><th>Total</th></tr></thead>
         <tbody>${bulan12.map((b, i) => {
-          const masuk = i === 0 ? danaWakaf : 0;
-          const don = i === 0 ? danaDonasi : 0;
+          const masuk = masuk12 ? (masuk12[i] || 0) : (i === 0 ? danaWakaf : 0);
+          const don = donasi12 ? (donasi12[i] || 0) : (i === 0 ? danaDonasi : 0);
           const tot = masuk + don;
           return `<tr><td>${b.nama}</td><td>${masuk ? rp(masuk) : '-'}</td><td>${don ? rp(don) : '-'}</td><td>${tot ? rp(tot) : '-'}</td></tr>`;
         }).join('')}</tbody>
@@ -162,7 +162,7 @@ function halaman() {
       <h3>Daftar wakif</h3>
       <div class="tbl lebar"><table>
         <thead><tr><th>No</th><th>Nama</th><th>Alamat</th><th>Luas wakaf</th><th>Nominal</th>${bulan24.map(b => `<th>${b.pendek}</th>`).join('')}<th>Total</th><th>Sisa</th></tr></thead>
-        <tbody>${wakif.map((w, i) => `<tr><td>${i + 1}</td><td>${esc(w[0])}</td><td>${esc(w[1])}</td><td>${w[2]} m²</td><td>${rp(w[3])}</td>${bulan24.map((_, n) => `<td>${n === 0 ? rp(w[4]) : '-'}</td>`).join('')}<td>${rp(w[4])}</td><td>${rp(Math.max(0, w[3] - w[4]))}</td></tr>`).join('')}</tbody>
+        <tbody>${wakif.map((w, i) => `<tr><td>${i + 1}</td><td>${esc(w[0])}</td><td>${esc(w[1])}</td><td>${w[2]} m²</td><td>${rp(w[3])}</td>${bulan24.map((_, n) => { const nomb = bayar24 ? (bayar24[i]?.[n] || 0) : (n === 0 ? w[4] : 0); return `<td>${nomb ? rp(nomb) : '-'}</td>`; }).join('')}<td>${rp(w[4])}</td><td>${rp(Math.max(0, w[3] - w[4]))}</td></tr>`).join('')}</tbody>
       </table></div>
     </div>
   </section>
@@ -236,18 +236,27 @@ function bindDash() {
 }
 
 let layar = '';
-function tampil() {
+let publikSiap = false;
+async function tampil() {
   const hash = location.hash;
   const dash = hash === '#masuk' || hash === '#saya';
   const next = dash ? hash : 'home';
   if (next === 'home' && layar === 'home') return;
   layar = next;
+  if (!publikSiap) {
+    try { pasang(await api('publik/beranda')); } catch { /* tetap tampil dengan angka terakhir */ }
+    publikSiap = true;
+  }
   if (next === 'home') {
     app.innerHTML = halaman();
     bindHome();
+  } else if (hash === '#saya') {
+    const data = await ambilWakif();
+    app.innerHTML = data ? sayaHTML(data) : masukHTML();
+    bindDash();
+    scrollTo(0, 0);
   } else {
-    const i = wakifTersimpan();
-    app.innerHTML = hash === '#saya' && i >= 0 ? sayaHTML(i) : masukHTML();
+    app.innerHTML = masukHTML();
     bindDash();
     scrollTo(0, 0);
   }

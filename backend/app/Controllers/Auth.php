@@ -5,6 +5,9 @@ class Auth extends BaseController
 {
     public function login()
     {
+        if ($this->request->getHeaderLine('X-Requested-With') !== 'XMLHttpRequest') {
+            return $this->response->setStatusCode(403)->setJSON(['pesan' => 'Permintaan ditolak']);
+        }
         if (! service('throttler')->check(md5($this->request->getIPAddress()), 5, MINUTE)) {
             return $this->response->setStatusCode(429)->setJSON(['pesan' => 'Terlalu banyak percobaan']);
         }
