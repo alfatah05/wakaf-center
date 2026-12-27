@@ -21,7 +21,7 @@ import { transaksi } from './pages/transaksi.js';
 import { transaksiDetail } from './pages/transaksi-detail.js';
 import { infaq, infaqForm } from './pages/donasi.js';
 import { pengeluaran, pengeluaranForm } from './pages/pengeluaran.js';
-import { laporan } from './pages/laporan.js';
+import { laporan, cetakLaporan } from './pages/laporan.js';
 import { audit } from './pages/audit.js';
 import { pengaturan } from './pages/pengaturan.js';
 
@@ -57,7 +57,8 @@ addEventListener('input',e=>{if(e.target.id=='luasBaru'){const harga=state.harga
 addEventListener('click',e=>{const h=e.target.closest('[data-hapus]');
  if(h){const d=h.dataset.hapus=='d';sheet('Hapus catatan?','Catatan yang dihapus tidak bisa dikembalikan.',async()=>{
   try{await hapusCatatan(d);toast('Catatan dihapus');replaceHash(d?'infaq':'pengeluaran')}catch(err){toast(err.pesan||'Gagal menyimpan')}});return}
- if(e.target.closest('#csv')){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+laporanCsv()],{type:'text/csv'}));a.download='laporan-wakaf.csv';a.click()}});
+ if(e.target.closest('#csv')){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+laporanCsv()],{type:'text/csv'}));a.download='laporan-wakaf.csv';a.click();return}
+ if(e.target.closest('#pdf'))cetakLaporan()});
 function render(){
  if (!sesi) {
   if (location.hash !== '#login') { replaceHash('login'); return; }

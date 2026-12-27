@@ -170,7 +170,7 @@ function halaman() {
     </div>
     <div id="wakif">
       <h3>Daftar wakif</h3>
-      <div class="tbl biasa wakif-lap"><table>
+      <div class="tbl lebar"><table>
         <thead><tr><th>No</th><th>Nama</th><th>Alamat</th><th>Luas</th><th>Nominal</th><th>Tahap</th><th>Wakaf masuk</th><th>Sisa</th></tr></thead>
         <tbody>${wakif.map((w, i) => `<tr><td>${i + 1}</td><td>${esc(w[0])}</td><td>${esc(w[1])}</td><td>${w[2]} m²</td><td>${rp(w[3])}</td><td>${w[5] || 1}/${w[6] || 12}</td><td>${rp(w[4])}</td><td>${rp(Math.max(0, w[3] - w[4]))}</td></tr>`).join('')}</tbody>
       </table></div>

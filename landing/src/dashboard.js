@@ -5,20 +5,19 @@ const rp = n => 'Rp' + Math.round(n).toLocaleString('id-ID');
 const I = n => `<i data-lucide="${n}"></i>`;
 const BLN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 const KUNCI = 'wakifSaya';
+let aktif = 0;
 
 export function wakifTersimpan() {
-  const raw = sessionStorage.getItem(KUNCI);
-  if (raw == null || raw === '') return -1;
-  const n = Number(raw);
-  return Number.isInteger(n) && n > 0 ? n : -1;
+  return aktif > 0 ? aktif : -1;
 }
 
 export function keluarWakif() {
-  sessionStorage.removeItem(KUNCI);
+  aktif = 0;
+  try { sessionStorage.removeItem(KUNCI); } catch (e) {}
 }
 
 function head(judul) {
-  return `<header class="dash-head"><a class="ic" href="#" aria-label="Kembali">${I('chevron-left')}</a><h1>${esc(judul)}</h1><span class="ic kosong"></span></header>`;
+  return `<header class="dash-head"><a class="ic" href="#beranda" id="tutup-wakif" aria-label="Keluar">${I('chevron-left')}</a><h1>${esc(judul)}</h1><span class="ic kosong"></span></header>`;
 }
 
 async function cari(q) {
@@ -32,7 +31,7 @@ async function cari(q) {
 }
 
 export function masukHTML() {
-  return `<div class="dash">${head('Masuk wakif')}<p class="dash-lead">Ketik nama, lalu pilih dari saran. Tanpa kata sandi. Isinya hanya bisa dilihat, tidak bisa diubah.</p><div class="ac"><label for="nama-wakif">Nama wakif</label><div class="ac-box"><div class="ghost" aria-hidden="true"></div><input id="nama-wakif" autocomplete="off" placeholder="Ketik nama wakif" enterkeyhint="search"></div><div class="saran" hidden></div></div></div>`;
+  return `<div class="dash">${head('Masuk wakif')}<div class="ac"><label for="nama-wakif">Nama wakif</label><div class="ac-box"><div class="ghost" aria-hidden="true"></div><input id="nama-wakif" autocomplete="off" placeholder="Ketik nama wakif" enterkeyhint="search"></div><div class="saran" hidden></div></div></div>`;
 }
 
 export async function ambilWakif() {
@@ -71,7 +70,7 @@ export function sayaHTML(w) {
     ['Angsuran per bulan', rp(w.angsuran || Math.round(k / dur))],
     ['Terkumpul', rp(t)],
     ['Sisa', rp(w.sisa ?? Math.max(0, k - t))],
-  ].map(([j, v]) => `<div><dt>${j}</dt><dd>${v}</dd></div>`).join('')}</dl></section><section class="box"><small class="judul-dana">${I('coins')}Progres</small><div class="big">${p}%</div><div class="bar" role="img" aria-label="Progres ${p} persen"><i style="width:${p}%"></i></div><div class="key" style="--c:var(--g)"><span>Terkumpul</span><b>${rp(t)}</b></div><div class="key" style="--c:#a8c7fa"><span>Sisa</span><b>${rp(w.sisa ?? Math.max(0, k - t))}</b></div></section><h2 class="sec">Setoran per bulan</h2><div class="tbl"><table><thead><tr><th>No</th><th>Bulan</th><th class="kanan">Nominal</th></tr></thead><tbody>${setor}</tbody></table></div><h2 class="sec">Riwayat</h2><div class="list">${h.map(([d, m, v]) => `<div><span class="grow"><b>${esc(d)}</b><small>${esc(m)}</small></span><span class="num">${rp(v)}</span></div>`).join('') || '<div><span class="grow"><b>Belum ada setoran</b></span></div>'}</div><button type="button" class="btn keluar" id="keluar">${I('log-out')}Keluar</button></div>`;
+  ].map(([j, v]) => `<div><dt>${j}</dt><dd>${v}</dd></div>`).join('')}</dl></section><section class="box"><small class="judul-dana">${I('coins')}Progres</small><div class="big">${p}%</div><div class="bar" role="img" aria-label="Progres ${p} persen"><i style="width:${p}%"></i></div><div class="key" style="--c:var(--g)"><span>Terkumpul</span><b>${rp(t)}</b></div><div class="key" style="--c:#a8c7fa"><span>Sisa</span><b>${rp(w.sisa ?? Math.max(0, k - t))}</b></div></section><h2 class="sec">Setoran per bulan</h2><div class="tbl"><table><thead><tr><th>No</th><th>Bulan</th><th class="kanan">Nominal</th></tr></thead><tbody>${setor}</tbody></table></div><h2 class="sec">Riwayat</h2><div class="list">${h.map(([d, m, v]) => `<div><span class="grow"><b>${esc(d)}</b><small>${esc(m)}</small></span><span class="num">${rp(v)}</span></div>`).join('') || '<div><span class="grow"><b>Belum ada setoran</b></span></div>'}</div></div>`;
 }
 
 export function bindPortal(buka) {
@@ -94,7 +93,7 @@ export function bindPortal(buka) {
   };
   const pilih = async id => {
     if (+id < 0) return;
-    sessionStorage.setItem(KUNCI, String(id));
+    aktif = +id;
     buka();
   };
   if (input) {
@@ -118,8 +117,9 @@ export function bindPortal(buka) {
     });
     input.focus();
   }
-  document.getElementById('keluar')?.addEventListener('click', () => {
+  document.getElementById('tutup-wakif')?.addEventListener('click', e => {
+    e.preventDefault();
     keluarWakif();
-    location.hash = '#';
+    location.hash = '#beranda';
   });
 }

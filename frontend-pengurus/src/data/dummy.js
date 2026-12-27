@@ -63,27 +63,14 @@ export const luasTotal = ()=>wakif.reduce((t,w)=>t+parseFloat(w[2].replace(',','
 export const bln24 = Array.from({length:24},(_,i)=>({k:BLN[i%12]+' '+(2026+(i/12|0)),l:BLN[i%12].slice(0,3)+' '+(26+(i/12|0))}));
 export const baris = ()=>[['No','Nama','Alamat','Luas','Nominal','Tahap','Wakaf masuk','Sisa'],...wakif.map((w,i)=>[i+1,w[0],w[1],w[2],rp(w[3]),`${w[6]||1}/${w[5]||12}`,rp(w[4]),rp(Math.max(0,w[3]-w[4]))])];
 export function laporanCsv(){
-  const tglEkspor = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
   const rows = [
-    ['Laporan Wakaf'],
-    [set.app],
-    [masjid.nama],
-    [masjid.alamat],
-    ['Program', prog.nama],
-    ['Tanggal data diekspor', tglEkspor],
-    [],
     ...baris(),
-    [],
-    ['Total dana terkumpul dari wakif', rp(state.wakafMasuk)],
+    ['', '', '', '', '', 'Total dana terkumpul dari wakif', rp(state.wakafMasuk), ''],
     [],
     ['Sumber', 'Nominal'],
     ['Dana dari donatur', rp(state.wakafMasuk)],
     ['Dana dari donasi', rp(sum(donasi))],
     ['Jumlah', rp(kumpul())],
-    [],
-    ['Bendahara', '', 'Ketua'],
-    [],
-    ['(................)', '', '(................)'],
   ];
   return rows.map(r => r.map(x => `"${String(x ?? '').replace(/"/g, '""')}"`).join(';')).join('\n');
 }
