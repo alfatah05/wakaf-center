@@ -31,10 +31,9 @@ Database ada di MySQL, bukan folder.
 2. Isi `landing/dist/` (index.html, folder `assets`, gambar) langsung ke dalam `landing-page/`.
 3. Isi `frontend-pengurus/dist/` langsung ke dalam `app-admin/`. Jangan masuk ke subfolder `admin`.
 4. Seluruh folder `backend/` sejajar dengan `landing-page` dan `app-admin`. Isi `.env`: `CI_ENVIRONMENT = production`, `cookie.secure = true`. `app.baseURL` mengikuti subdomain yang memanggil.
-5. Di dalam `landing-page/` dan `app-admin/`, buat folder `api/`. Isinya sama: `deploy/api-index.php` jadi `index.php`, `deploy/api.htaccess` jadi `.htaccess`.
-6. Kalau tadi sempat memasang `.htaccess` lama di akar domain, ganti dengan `deploy/public.htaccess` atau hapus. Yang lama mencari folder `landing/` dan membuat CSS 404.
-7. Impor `database/schema.sql`. Di cPanel samakan nama database di `.env`.
-8. `backend/writable/` harus bisa ditulis PHP.
+5. Di dalam `landing-page/` dan `app-admin/`, buat folder `api/`. Salin `deploy/api-index.php` menjadi `index.php`. Server ini nginx, jadi `api.htaccess` tidak berpengaruh.
+6. Di kedua `server { }` nginx, tempel isi `deploy/nginx.conf`, lalu `sudo nginx -t && sudo systemctl reload nginx`. `root` app-wakaf harus folder `app-admin`, `root` wakaf-center harus folder `landing-page`.
+7. Impor `database/schema.sql`. Samakan nama database di `.env`. `backend/writable/` harus bisa ditulis www-data.
 
 Cek setelah unggah: buka `https://app-wakaf.nbil.my.id/assets/index-....css` (nama file ada di dalam `index.html`). Kalau 404, folder `assets` belum ikut terunggah atau masih berada di `/admin/assets/`.
 
