@@ -108,9 +108,9 @@ function halaman() {
     <div class="kepala"><h2>Cara berwakaf</h2></div>
     <div class="langkah-grid">
       <article class="langkah"><span class="no">${I('ruler')}</span><div><b>Pilih luas</b><p class="mute">Tentukan berapa meter yang ingin diwakafkan. Harga per meter ${rp(HARGA)}.</p></div></article>
-      <article class="langkah"><span class="no">${I('messages-square')}</span><div><b>Hubungi bendahara</b><p class="mute">Nomor bendahara belum dipasang. Pengurus akan menaruh kontak resmi di bagian donasi.</p></div></article>
-      <article class="langkah"><span class="no">${I('calendar')}</span><div><b>Angsur</b><p class="mute">Nominal dibagi sesuai durasi yang disepakati. Simulasi di bawah hanya hitungan, belum mencatat wakaf.</p></div></article>
-      <article class="langkah"><span class="no">${I('eye')}</span><div><b>Pantau</b><p class="mute">Nama wakif tampil di daftar transparansi. Portal pribadi masih menyusul.</p></div></article>
+      <article class="langkah"><span class="no">${I('messages-square')}</span><div><b>Hubungi pengurus</b><p class="mute">Sampaikan nama, alamat, luas, dan lama angsuran. Pengurus yang mencatat wakaf ke daftar.</p></div></article>
+      <article class="langkah"><span class="no">${I('calendar')}</span><div><b>Angsur</b><p class="mute">Total kewajiban dibagi sesuai jumlah bulan yang disepakati. Setiap setoran mengurangi sisa.</p></div></article>
+      <article class="langkah"><span class="no">${I('eye')}</span><div><b>Pantau</b><p class="mute">Nama, luas, tahap, dan sisa ada di daftar wakif. Setoran sendiri bisa dilihat lewat Dashboard.</p></div></article>
     </div>
   </section>
 
@@ -193,7 +193,7 @@ function halaman() {
     <details><summary>Apakah tanah yang sudah diwakafkan bisa diminta kembali?</summary><p>Tidak. Wakaf menyerahkan manfaat harta untuk masjid dan tidak kembali menjadi milik pribadi. Yang masih berjalan hanyalah angsuran yang belum lunas, sesuai nominal dan jangka waktu yang dicatat pengurus.</p></details>
     <details><summary>Bagaimana angsuran dihitung?</summary><p>Nominal sama dengan luas dikali ${rp(HARGA)}, lalu dibagi jumlah bulan yang disepakati. Setoran yang sudah masuk tampil di dashboard wakif, per bulan dan di riwayat.</p></details>
     <details><summary>Apa beda wakaf dan donasi?</summary><p>Wakaf tercatat atas nama, dengan luas dan sisa tagihan. Donasi lewat QRIS menambah kas program tanpa menambah meter atas nama seseorang.</p></details>
-    <details><summary>Siapa yang mengelola dana, dan bagaimana saya melihat setoran sendiri?</summary><p>Pengurus masjid yang mencatat pemasukan dan pengeluaran. Rinciannya ada di bagian transparansi. Untuk setoran sendiri, buka Dashboard dan pilih nama yang tercatat. Belum ada kata sandi. Gambar QRIS resmi juga belum dipasang. Jangan mengirim dana ke nomor yang tidak tertulis di halaman ini.</p></details>
+    <details><summary>Siapa yang mengelola dana, dan bagaimana saya melihat setoran sendiri?</summary><p>Pengurus masjid yang mencatat pemasukan dan pengeluaran. Rinciannya ada di bagian transparansi. Untuk setoran sendiri, buka Dashboard dan pilih nama yang tercatat.</p></details>
   </section>
 
   <section class="blok" id="lokasi">

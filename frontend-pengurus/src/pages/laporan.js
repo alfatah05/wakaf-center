@@ -16,49 +16,103 @@ export function laporan() {
   return head('Laporan', 'program-detail') + `<div class="tbl wakif"><table><thead><tr>${h.map((x, i) => `<th${i >= 4 ? ' class="kanan"' : ''}>${esc(x)}</th>`).join('')}</tr></thead><tbody>${r.map(b => `<tr>${sel(b)}</tr>`).join('')}</tbody><tfoot><tr><td colspan="6">Total dana terkumpul dari wakif</td><td class="kanan">${rp(state.wakafMasuk)}</td><td></td></tr></tfoot></table></div><div class="tbl"><table><thead><tr><th>Sumber</th><th class="kanan">Nominal</th></tr></thead><tbody><tr><td>Dana dari donatur</td><td class="kanan">${rp(state.wakafMasuk)}</td></tr><tr><td>Dana dari donasi</td><td class="kanan">${rp(sum(donasi))}</td></tr><tr class="tebal"><td>Jumlah</td><td class="kanan">${rp(kumpul())}</td></tr></tbody></table></div><div class="two"><button class="btn" id="csv" type="button">${I('file-spreadsheet')}Excel (CSV)</button><button class="btn" id="pdf" type="button">${I('file-text')}PDF</button></div>`;
 }
 
-export function cetakLaporan() {
+const latin = s => String(s ?? '').replace(/\u00b2/g, '2').replace(/[\u202f\u00a0]/g, ' ');
+
+export async function cetakLaporan() {
+  const { jsPDF } = await import('jspdf');
+  const { applyPlugin } = await import('jspdf-autotable');
+  applyPlugin(jsPDF);
   const [h, ...r] = baris();
   const tgl = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
-  const angka = i => i >= 4;
-  const kepala = h.map((x, i) => `<th${angka(i) ? ' class="angka"' : ''}>${esc(x)}</th>`).join('');
-  const isi = r.map(b => `<tr>${b.map((x, i) => `<td${angka(i) ? ' class="angka"' : ''}>${esc(x)}</td>`).join('')}</tr>`).join('');
-  const html = `<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Laporan Wakaf</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&display=swap">
-<style>
-@page{size:A4 portrait;margin:16mm 14mm 18mm}
-*{box-sizing:border-box}
-html,body{margin:0;padding:0;background:#fff;color:#1f2328}
-body{font-family:"Plus Jakarta Sans",sans-serif;font-size:11pt}
-.kop{text-align:center}
-.kop b{display:block;font-size:14pt;letter-spacing:.06em}
-.kop .nama{font-size:13pt;font-weight:700;margin-top:2px}
-.kop small{display:block;margin-top:2px}
-.garis{border:0;border-top:3px solid #1f2328;border-bottom:1px solid #1f2328;height:5px;margin:10px 0 14px}
-h1{margin:0;text-align:center;font-size:13pt;letter-spacing:.08em}
-.meta{text-align:center;margin:4px 0 16px;font-size:10pt}
-table{width:100%;border-collapse:collapse;margin:0 0 16px;table-layout:fixed}
-th,td{border:1px solid #1f2328;padding:6px 7px;font-size:9.5pt;vertical-align:middle}
-th{background:#f4f5f7;font-weight:700;text-align:left}
-.angka{text-align:right;white-space:nowrap}
-tfoot td{font-weight:700;background:#f4f5f7}
-.tebal td{font-weight:700}
-.tempat{text-align:right;margin:28px 0 0}
-.ttd{display:grid;grid-template-columns:1fr 1fr;text-align:center;margin-top:8px;page-break-inside:avoid}
-.ttd .ruang{height:78px}
-</style></head><body>
-<div class="kop"><b>${esc(set.app).toUpperCase()}</b><div class="nama">${esc(masjid.nama)}</div><small>${esc(masjid.alamat)}</small></div>
-<hr class="garis">
-<h1>LAPORAN WAKAF</h1>
-<p class="meta">${esc(prog.nama)}<br>Tanggal data diekspor: ${esc(tgl)}</p>
-<table><colgroup><col style="width:6%"><col style="width:18%"><col style="width:18%"><col style="width:10%"><col style="width:14%"><col style="width:8%"><col style="width:14%"><col style="width:12%"></colgroup><thead><tr>${kepala}</tr></thead><tbody>${isi}</tbody><tfoot><tr><td colspan="6">Total dana terkumpul dari wakif</td><td class="angka">${rp(state.wakafMasuk)}</td><td></td></tr></tfoot></table>
-<table><colgroup><col style="width:70%"><col style="width:30%"></colgroup><thead><tr><th>Sumber</th><th class="angka">Nominal</th></tr></thead><tbody><tr><td>Dana dari donatur</td><td class="angka">${rp(state.wakafMasuk)}</td></tr><tr><td>Dana dari donasi</td><td class="angka">${rp(sum(donasi))}</td></tr><tr class="tebal"><td>Jumlah</td><td class="angka">${rp(kumpul())}</td></tr></tbody></table>
-<p class="tempat">${esc(tgl)}</p>
-<div class="ttd"><div><div>Bendahara</div><div class="ruang"></div><div>(................)</div></div><div><div>Ketua</div><div class="ruang"></div><div>(................)</div></div></div>
-<script>addEventListener('load',()=>setTimeout(()=>{focus();print()},300))<\/script>
-</body></html>`;
-  const win = window.open('', 'laporan-wakaf');
-  if (!win) return;
-  win.document.open();
-  win.document.write(html);
-  win.document.close();
+  const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
+  const W = doc.internal.pageSize.getWidth();
+  const H = doc.internal.pageSize.getHeight();
+  const margin = 12;
+  let y = 16;
+  const tengah = (teks, size, style = 'normal') => {
+    doc.setFont('helvetica', style);
+    doc.setFontSize(size);
+    doc.setTextColor(31, 35, 40);
+    doc.text(latin(teks), W / 2, y, { align: 'center' });
+  };
+  tengah(String(set.app || '').toUpperCase(), 12, 'bold');
+  y += 5;
+  tengah(masjid.nama, 11, 'bold');
+  y += 4.5;
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8);
+  const alamat = doc.splitTextToSize(latin(masjid.alamat), W - margin * 2);
+  doc.text(alamat, W / 2, y, { align: 'center' });
+  y += alamat.length * 3.4 + 2;
+  doc.setDrawColor(31, 35, 40);
+  doc.setLineWidth(0.5);
+  doc.line(margin, y, W - margin, y);
+  doc.setLineWidth(0.15);
+  doc.line(margin, y + 1.1, W - margin, y + 1.1);
+  y += 7;
+  tengah('LAPORAN WAKAF', 11, 'bold');
+  y += 5;
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8);
+  doc.text(latin(prog.nama), W / 2, y, { align: 'center' });
+  y += 4;
+  doc.text('Tanggal data diekspor: ' + latin(tgl), W / 2, y, { align: 'center' });
+  y += 6;
+  const garis = { font: 'helvetica', fontSize: 8, cellPadding: 1, textColor: [31, 35, 40], lineColor: [31, 35, 40], lineWidth: 0.15, valign: 'middle', overflow: 'linebreak' };
+  const kepala = { fillColor: [244, 245, 247], textColor: [31, 35, 40], fontStyle: 'bold', fontSize: 8 };
+  doc.autoTable({
+    startY: y,
+    margin: { left: margin, right: margin },
+    head: [h.map(latin)],
+    body: r.map(row => row.map(latin)),
+    foot: [[{ content: 'Total dana terkumpul dari wakif', colSpan: 6 }, latin(rp(state.wakafMasuk)), '']],
+    theme: 'grid',
+    styles: garis,
+    headStyles: kepala,
+    footStyles: kepala,
+    columnStyles: {
+      0: { cellWidth: 9, halign: 'center' },
+      1: { cellWidth: 34 },
+      2: { cellWidth: 42 },
+      3: { cellWidth: 16 },
+      4: { cellWidth: 24, halign: 'right' },
+      5: { cellWidth: 14, halign: 'center' },
+      6: { cellWidth: 25, halign: 'right' },
+      7: { cellWidth: 22, halign: 'right' },
+    },
+  });
+  doc.autoTable({
+    startY: doc.lastAutoTable.finalY + 5,
+    margin: { left: margin, right: margin },
+    tableWidth: 110,
+    head: [['Sumber', 'Nominal']],
+    body: [
+      ['Dana dari donatur', latin(rp(state.wakafMasuk))],
+      ['Dana dari donasi', latin(rp(sum(donasi)))],
+      ['Jumlah', latin(rp(kumpul()))],
+    ],
+    theme: 'grid',
+    styles: garis,
+    headStyles: kepala,
+    columnStyles: { 0: { cellWidth: 70 }, 1: { cellWidth: 40, halign: 'right' } },
+    didParseCell: data => {
+      if (data.section === 'head' && data.column.index === 1) data.cell.styles.halign = 'right';
+      if (data.section === 'body' && data.row.index === 2) {
+        data.cell.styles.fontStyle = 'bold';
+        data.cell.styles.fillColor = [244, 245, 247];
+      }
+    },
+  });
+  y = doc.lastAutoTable.finalY + 18;
+  if (y > H - 36) { doc.addPage(); y = 20; }
+  const kiri = margin + 32;
+  const kanan = W - margin - 32;
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9);
+  doc.setTextColor(31, 35, 40);
+  doc.text('Bendahara', kiri, y, { align: 'center' });
+  doc.text('Ketua', kanan, y, { align: 'center' });
+  doc.text('(................)', kiri, y + 22, { align: 'center' });
+  doc.text('(................)', kanan, y + 22, { align: 'center' });
+  doc.save('laporan-wakaf.pdf');
 }

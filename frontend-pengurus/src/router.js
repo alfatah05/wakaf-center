@@ -58,7 +58,7 @@ addEventListener('click',e=>{const h=e.target.closest('[data-hapus]');
  if(h){const d=h.dataset.hapus=='d';sheet('Hapus catatan?','Catatan yang dihapus tidak bisa dikembalikan.',async()=>{
   try{await hapusCatatan(d);toast('Catatan dihapus');replaceHash(d?'infaq':'pengeluaran')}catch(err){toast(err.pesan||'Gagal menyimpan')}});return}
  if(e.target.closest('#csv')){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+laporanCsv()],{type:'text/csv'}));a.download='laporan-wakaf.csv';a.click();return}
- if(e.target.closest('#pdf'))cetakLaporan()});
+ if(e.target.closest('#pdf')){cetakLaporan().catch(()=>toast('Gagal membuat PDF'));return}});
 function render(){
  if (!sesi) {
   if (location.hash !== '#login') { replaceHash('login'); return; }
