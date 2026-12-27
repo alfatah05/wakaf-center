@@ -62,14 +62,19 @@ export const trxList = ()=>wakif.flatMap((w,i)=>w[7].map((h,j)=>({d:iso(h[0]),r:
 export const luasTotal = ()=>wakif.reduce((t,w)=>t+parseFloat(w[2].replace(',','.')),0);
 export const bln24 = Array.from({length:24},(_,i)=>({k:BLN[i%12]+' '+(2026+(i/12|0)),l:BLN[i%12].slice(0,3)+' '+(26+(i/12|0))}));
 export const baris = ()=>[['No','Nama','Alamat','Luas','Nominal','Tahap','Wakaf masuk','Sisa'],...wakif.map((w,i)=>[i+1,w[0],w[1],w[2],rp(w[3]),`${w[6]||1}/${w[5]||12}`,rp(w[4]),rp(Math.max(0,w[3]-w[4]))])];
+export const barisDonasi = ()=>[['No','Nama','Tanggal','Nominal','Keterangan'],...[...donasi].sort((a,b)=>String(a.tgl).localeCompare(String(b.tgl))||(a.id||0)-(b.id||0)).map((d,i)=>[i+1,d.nama||'-',tgl(d.tgl),rp(d.n),d.ket||''])];
 export function laporanCsv(){
+  const [hd, ...rd] = barisDonasi();
   const rows = [
     ...baris(),
     ['', '', '', '', '', 'Total dana terkumpul dari wakif', rp(state.wakafMasuk), ''],
     [],
+    hd,
+    ...rd,
+    [],
     ['Sumber', 'Nominal'],
-    ['Dana dari donatur', rp(state.wakafMasuk)],
-    ['Dana dari donasi', rp(sum(donasi))],
+    ['Total dana wakaf', rp(state.wakafMasuk)],
+    ['Total dana donasi', rp(sum(donasi))],
     ['Jumlah', rp(kumpul())],
   ];
   return rows.map(r => r.map(x => `"${String(x ?? '').replace(/"/g, '""')}"`).join(';')).join('\n');
@@ -151,7 +156,7 @@ export async function muat(id) {
     return [w.nama || '', w.alamat || '', m2(+w.luas_m2) + ' m²', +w.nominal, +w.terbayar, +w.durasi_total, +w.bulan_ke, riw.map(t => [tgl(t.tanggal), metode(t.metode), +t.nominal])];
   }));
   isi(donatur, wakif.map(w => w[0]));
-  isi(donasi, (aktif.donasi || []).map(d => ({ id: +d.id, n: +d.nominal, tgl: d.tanggal, ket: d.catatan || 'Donasi' })));
+  isi(donasi, (aktif.donasi || []).map(d => ({ id: +d.id, nama: d.nama || '', n: +d.nominal, tgl: d.tanggal, ket: d.catatan || '' })));
   isi(keluar, (aktif.pengeluaran || []).map(x => ({ id: +x.id, ket: x.judul || '', n: +x.nominal, tgl: x.tanggal, info: x.keterangan || '', foto: berkas(x.foto) })));
   const bln = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
   state.jejak = (aktif.audit || []).map(a => {

@@ -6,14 +6,19 @@ import { f, form, auto, link, hapus } from '../components/form.js';
 import { rp, m2, tgl, iso, BLN, esc } from '../utils/format.js';
 import {
   state, wakif, donatur, programs, prog, luas, sisa, wakafBln, donasi, keluar,
-  masjid, set, kumpul, persen, sum, perBulan, trxList, baris, luasTotal,
+  masjid, set, kumpul, persen, sum, perBulan, trxList, baris, barisDonasi, luasTotal,
 } from '../data/dummy.js';
 
-const sel = a => a.map((x, i) => `<td${i >= 4 ? ' class="kanan"' : ''}>${esc(x)}</td>`).join('');
+const sel = (a, kanan) => a.map((x, i) => `<td${kanan(i) ? ' class="kanan"' : ''}>${esc(x)}</td>`).join('');
+const kepala = (a, kanan) => a.map((x, i) => `<th${kanan(i) ? ' class="kanan"' : ''}>${esc(x)}</th>`).join('');
 
 export function laporan() {
   const [h, ...r] = baris();
-  return head('Laporan', 'program-detail') + `<div class="tbl wakif"><table><thead><tr>${h.map((x, i) => `<th${i >= 4 ? ' class="kanan"' : ''}>${esc(x)}</th>`).join('')}</tr></thead><tbody>${r.map(b => `<tr>${sel(b)}</tr>`).join('')}</tbody><tfoot><tr><td colspan="6">Total dana terkumpul dari wakif</td><td class="kanan">${rp(state.wakafMasuk)}</td><td></td></tr></tfoot></table></div><div class="tbl"><table><thead><tr><th>Sumber</th><th class="kanan">Nominal</th></tr></thead><tbody><tr><td>Dana dari donatur</td><td class="kanan">${rp(state.wakafMasuk)}</td></tr><tr><td>Dana dari donasi</td><td class="kanan">${rp(sum(donasi))}</td></tr><tr class="tebal"><td>Jumlah</td><td class="kanan">${rp(kumpul())}</td></tr></tbody></table></div><div class="two"><button class="btn" id="csv" type="button">${I('file-spreadsheet')}Excel (CSV)</button><button class="btn" id="pdf" type="button">${I('file-text')}PDF</button></div>`;
+  const [hd, ...rd] = barisDonasi();
+  const kananW = i => i >= 4;
+  const kananD = i => i === 3;
+  const isiD = rd.length ? rd.map(b => `<tr>${sel(b, kananD)}</tr>`).join('') : '<tr><td colspan="5">Belum ada donasi</td></tr>';
+  return head('Laporan', 'program-detail') + `<div class="tbl wakif"><table><thead><tr>${kepala(h, kananW)}</tr></thead><tbody>${r.map(b => `<tr>${sel(b, kananW)}</tr>`).join('')}</tbody><tfoot><tr><td colspan="6">Total dana terkumpul dari wakif</td><td class="kanan">${rp(state.wakafMasuk)}</td><td></td></tr></tfoot></table></div><div class="tbl wakif"><table><thead><tr>${kepala(hd, kananD)}</tr></thead><tbody>${isiD}</tbody></table></div><div class="tbl"><table><thead><tr><th>Sumber</th><th class="kanan">Nominal</th></tr></thead><tbody><tr><td>Total dana wakaf</td><td class="kanan">${rp(state.wakafMasuk)}</td></tr><tr><td>Total dana donasi</td><td class="kanan">${rp(sum(donasi))}</td></tr><tr class="tebal"><td>Jumlah</td><td class="kanan">${rp(kumpul())}</td></tr></tbody></table></div><div class="two"><button class="btn" id="csv" type="button">${I('file-spreadsheet')}Excel (CSV)</button><button class="btn" id="pdf" type="button">${I('file-text')}PDF</button></div>`;
 }
 
 const latin = s => String(s ?? '').replace(/\u00b2/g, '2').replace(/[\u202f\u00a0]/g, ' ');
@@ -23,6 +28,7 @@ export async function cetakLaporan() {
   const { applyPlugin } = await import('jspdf-autotable');
   applyPlugin(jsPDF);
   const [h, ...r] = baris();
+  const [hd, ...rd] = barisDonasi();
   const tgl = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
   const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
   const W = doc.internal.pageSize.getWidth();
@@ -84,11 +90,30 @@ export async function cetakLaporan() {
   doc.autoTable({
     startY: doc.lastAutoTable.finalY + 5,
     margin: { left: margin, right: margin },
+    head: [hd.map(latin)],
+    body: rd.length ? rd.map(row => row.map(latin)) : [[{ content: 'Belum ada donasi', colSpan: 5 }]],
+    theme: 'grid',
+    styles: garis,
+    headStyles: kepala,
+    columnStyles: {
+      0: { cellWidth: 12, halign: 'center' },
+      1: { cellWidth: 46 },
+      2: { cellWidth: 36 },
+      3: { cellWidth: 32, halign: 'right' },
+      4: { cellWidth: 60 },
+    },
+    didParseCell: data => {
+      if (data.section === 'head' && data.column.index === 3) data.cell.styles.halign = 'right';
+    },
+  });
+  doc.autoTable({
+    startY: doc.lastAutoTable.finalY + 5,
+    margin: { left: margin, right: margin },
     tableWidth: 110,
     head: [['Sumber', 'Nominal']],
     body: [
-      ['Dana dari donatur', latin(rp(state.wakafMasuk))],
-      ['Dana dari donasi', latin(rp(sum(donasi)))],
+      ['Total dana wakaf', latin(rp(state.wakafMasuk))],
+      ['Total dana donasi', latin(rp(sum(donasi)))],
       ['Jumlah', latin(rp(kumpul()))],
     ],
     theme: 'grid',

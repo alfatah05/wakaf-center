@@ -85,4 +85,17 @@ abstract class BaseController extends Controller
         }
         return $nama;
     }
+
+    protected function pastikanKolomDonasi(): void
+    {
+        static $siap = false;
+        if ($siap) {
+            return;
+        }
+        $db = db_connect();
+        if (! $db->fieldExists('nama', 'donasi')) {
+            $db->query("ALTER TABLE donasi ADD nama VARCHAR(150) NOT NULL DEFAULT '' AFTER program_id");
+        }
+        $siap = true;
+    }
 }

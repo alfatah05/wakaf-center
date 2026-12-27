@@ -85,7 +85,9 @@ export async function simpanForm(F) {
     return;
   }
   if (k === 'don') {
-    const body = { nominal: angka(b['Nominal (Rp)']), tanggal: b.Tanggal, catatan: b.Catatan || 'Donasi', sumber: 'lain' };
+    const nama = (b.Nama || '').trim();
+    if (!nama) throw Object.assign(new Error('Nama wajib diisi'), { pesan: 'Nama wajib diisi' });
+    const body = { nama, nominal: angka(b['Nominal (Rp)']), tanggal: b.Tanggal, catatan: b.Catatan || '', sumber: 'lain' };
     if (state.editId >= 0 && donasi[state.editId]) await api('donasi/' + donasi[state.editId].id, body, 'PUT');
     else await api('programs/' + idp + '/donasi', body, 'POST');
     await segar();

@@ -61,7 +61,7 @@ class WakafSeeder extends Seeder
             ]);
         }
         $db->table('donasi')->insert([
-            'program_id' => $pid, 'tanggal' => '2026-12-20', 'nominal' => 1500000, 'sumber' => 'lain', 'catatan' => 'Donasi', 'user_id' => $uid,
+            'program_id' => $pid, 'nama' => 'Hamba Allah', 'tanggal' => '2026-12-20', 'nominal' => 1500000, 'sumber' => 'lain', 'catatan' => 'Donasi', 'user_id' => $uid,
         ]);
         $db->table('programs')->where('id', $pid)->update([
             'harga_per_m2' => 3000000, 'status' => 'aktif', 'tampil_publik' => 1, 'created_at' => '2026-12-01 00:00:00',

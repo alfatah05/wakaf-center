@@ -118,6 +118,7 @@ class Programs extends BaseController
     private function rinci(int $id, int $tahun): array
     {
         $db = db_connect();
+        $this->pastikanKolomDonasi();
         $wakif = $db->query('SELECT w.*, d.nama, d.alamat,
             (SELECT COALESCE(SUM(tambah_bulan),0) FROM perpanjangan p WHERE p.wakaf_id = w.id) tambah,
             (SELECT COALESCE(SUM(nominal),0) FROM transaksi t WHERE t.wakaf_id = w.id AND t.batal_at IS NULL) terbayar
