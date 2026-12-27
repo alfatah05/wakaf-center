@@ -29,10 +29,16 @@ export const wakif = [
   ['IBU. DIAN', 'RT 006/020', 1, 3000000, 250000],
 ];
 
-export const donasi = [{ tgl: '20 Desember 2026', n: 1500000 }];
+export const donasi = [{ tgl: '2026-12-20', label: 'Desember 2026', n: 1500000 }];
 export const pengeluaran = [];
+export const BELUM_BAYAR = 60500000;
 
 export const m2Terdaftar = wakif.reduce((t, w) => t + w[2], 0);
 export const danaWakaf = wakif.reduce((t, w) => t + w[4], 0);
 export const danaDonasi = donasi.reduce((t, d) => t + d.n, 0);
 export const terkumpul = danaWakaf + danaDonasi;
+export const kekurangan = TARGET_DANA - terkumpul - BELUM_BAYAR;
+
+export const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+export const pemasukanBulan = BULAN.map((_, i) => (i === 11 ? danaWakaf : 0));
+export const donasiBulan = BULAN.map((_, i) => (i === 11 ? danaDonasi : 0));

@@ -1,17 +1,20 @@
 import './style.css';
 import { esc } from './api.js';
 import {
-  HARGA, TARGET_M2, TARGET_DANA, masjid, program, wakif, donasi, pengeluaran,
-  m2Terdaftar, danaWakaf, danaDonasi, terkumpul,
+  HARGA, TARGET_M2, TARGET_DANA, masjid, program, wakif, pengeluaran,
+  m2Terdaftar, danaWakaf, danaDonasi, terkumpul, BELUM_BAYAR, kekurangan,
+  BULAN, pemasukanBulan, donasiBulan,
 } from './data.js';
 
 const rp = n => 'Rp' + Math.round(n).toLocaleString('id-ID');
 const I = n => `<i data-lucide="${n}"></i>`;
 const persen = (a, b) => Math.round(a / b * 100);
 const logo = `<svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="14" fill="#1a73e8"/><path d="M24 9v4M24 13c-7 4-11 8-11 13h22c0-5-4-9-11-13ZM13 26v11h22V26M20 37v-4a4 4 0 0 1 8 0v4" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const bulanPendek = Array.from({ length: 24 }, (_, i) => BULAN[i % 12].slice(0, 3) + ' ' + (26 + (i / 12 | 0)));
+const totalKeluar = pengeluaran.reduce((t, x) => t + x.n, 0);
+const stat = (href, ic, judul, nilai) => `<a class="stat" href="${href}"><span class="grow"><small>${I(ic)}${judul}</small><b>${nilai}</b></span>${I('chevron-right')}</a>`;
 
 const app = document.querySelector('#app');
-const danaPct = (terkumpul / TARGET_DANA) * 100;
 const tanahPct = (m2Terdaftar / TARGET_M2) * 100;
 
 app.innerHTML = `
@@ -26,38 +29,44 @@ app.innerHTML = `
       <a href="#transparansi">Transparansi</a>
       <a href="#tanya">Tanya jawab</a>
     </nav>
-    <a class="btn fill cta-head" href="#simulasi">Wakaf sekarang</a>
     <button class="nav-toggle" id="nav-toggle" type="button" aria-expanded="false" aria-controls="nav" aria-label="Menu">${I('menu')}</button>
   </div>
 </header>
-<div class="wrap" id="isi">
-  <section class="hero">
-    <div>
-      <p class="kicker">${esc(masjid.alamat)}</p>
-      <h1>Wakaf lahan untuk perluasan masjid</h1>
-      <p class="lead">${esc(program.desk)} Target ${TARGET_M2} m², harga yang dipakai pengurus ${rp(HARGA)} per meter.</p>
-      <div class="aksi">
-        <a class="btn fill" href="#simulasi">${I('hand-coins')}Wakaf sekarang</a>
-        <a class="btn" href="#wakif">${I('search')}Cek wakaf saya</a>
-      </div>
-      <p><b>${rp(terkumpul)}</b> terkumpul · ${persen(terkumpul, TARGET_DANA)}% dari ${rp(TARGET_DANA)}</p>
-      <div class="bar" role="img" aria-label="Progres dana ${persen(terkumpul, TARGET_DANA)} persen">
-        <i class="wakaf" style="width:${(danaWakaf / TARGET_DANA) * 100}%"></i>
-        <i class="donasi" style="width:${(danaDonasi / TARGET_DANA) * 100}%"></i>
-      </div>
-      <p class="legenda"><span><i class="dot b"></i>Setoran wakif</span><span><i class="dot o"></i>Donasi</span><span><i class="dot k"></i>Belum masuk</span></p>
+<section class="hero-bg">
+  <div class="wrap hero-isi">
+    <p class="kicker">${esc(masjid.alamat)}</p>
+    <h1>Wakaf lahan untuk perluasan masjid</h1>
+    <p class="lead">${esc(program.desk)} Target ${TARGET_M2} m², harga yang dipakai pengurus ${rp(HARGA)} per meter.</p>
+    <div class="aksi">
+      <a class="btn fill" href="#simulasi">${I('hand-coins')}Wakaf sekarang</a>
+      <a class="btn ghost" href="#wakif">${I('search')}Cek wakaf saya</a>
     </div>
-    <figure class="hero-foto">
-      <img src="/hero.jpg" width="1792" height="1008" alt="Gambar kampanye: masjid sederhana dan lahan kosong di sampingnya" fetchpriority="high">
-      <figcaption>Gambar kampanye, bukan foto resmi lahan masjid.</figcaption>
-    </figure>
-  </section>
-
-  <section class="angka" aria-label="Angka utama">
-    <article><b>${rp(terkumpul)}</b><span>Dana terkumpul</span></article>
-    <article><b>${rp(TARGET_DANA)}</b><span>Target dana</span></article>
-    <article><b>${wakif.length}</b><span>Wakif terdaftar</span></article>
-    <article><b>${m2Terdaftar} m²</b><span>Luas yang sudah diwakafkan</span></article>
+    <div class="hero-dana">
+      <article><small>Dana terkumpul</small><b>${rp(terkumpul)}</b><span>${persen(terkumpul, TARGET_DANA)}% dari target</span></article>
+      <article><small>Target dana</small><b>${rp(TARGET_DANA)}</b><span>${TARGET_M2} m² · ${rp(HARGA)}/m²</span></article>
+    </div>
+    <div class="bar" role="img" aria-label="Progres dana ${persen(terkumpul, TARGET_DANA)} persen">
+      <i class="wakaf" style="width:${(danaWakaf / TARGET_DANA) * 100}%"></i>
+      <i class="don" style="width:${(danaDonasi / TARGET_DANA) * 100}%"></i>
+      <i class="nunggak" style="width:${(BELUM_BAYAR / TARGET_DANA) * 100}%"></i>
+    </div>
+    <div class="keys">
+      <div class="key" style="--c:#8ab4f8"><span>Dana wakaf diterima</span><b>${rp(danaWakaf)}</b></div>
+      <div class="key" style="--c:#f29900"><span>Donasi</span><b>${rp(danaDonasi)}</b></div>
+      <div class="key" style="--c:#c58af9"><span>Dana wakaf belum dibayar</span><b>${rp(BELUM_BAYAR)}</b></div>
+      <div class="key" style="--c:#dadce0"><span>Total kekurangan dana</span><b>${rp(kekurangan)}</b></div>
+    </div>
+    <p class="note foto-note">Gambar kampanye, bukan foto resmi lahan masjid.</p>
+  </div>
+</section>
+<div class="wash">
+<div class="wrap" id="isi">
+  <section class="stat-row" aria-label="Ringkasan">
+    ${stat('#wakif', 'users', 'Daftar donatur', String(wakif.length))}
+    ${stat('#donasi', 'hand-coins', 'Donasi', rp(danaDonasi))}
+    ${stat('#pengeluaran', 'wallet', 'Pengeluaran', rp(totalKeluar))}
+    ${stat('#pemasukan', 'banknote', 'Pemasukan', rp(terkumpul))}
+    ${stat('#program', 'land-plot', 'Luas yang sudah diwakafkan', m2Terdaftar + ' m²')}
   </section>
 
   <section class="blok" id="program">
@@ -65,17 +74,14 @@ app.innerHTML = `
       <h2>${esc(program.nama)}</h2>
       <p class="mute">Tanah yang sudah terdaftar ${m2Terdaftar} m² dari ${TARGET_M2} m². Uang yang sudah masuk masih lebih kecil karena sebagian wakif mengangsur.</p>
     </div>
-    <div class="kartu">
-      <div class="program">
-        <img src="/hero.jpg" width="1792" height="1008" alt="" loading="lazy">
-        <div>
-          <p><b>${m2Terdaftar} / ${TARGET_M2} m²</b> · ${persen(m2Terdaftar, TARGET_M2)}% luas terdaftar</p>
-          <div class="bar tanah" role="img" aria-label="Progres luas ${persen(m2Terdaftar, TARGET_M2)} persen"><i style="width:${tanahPct}%"></i></div>
-          <p class="mute">${esc(program.nama)} · harga ${rp(HARGA)} per m² · target dana ${rp(TARGET_DANA)}</p>
-        </div>
+    <div class="kartu program-lay">
+      <img src="/hero.jpg" width="1792" height="1008" alt="" loading="lazy">
+      <div>
+        <p><b>${m2Terdaftar} / ${TARGET_M2} m²</b> · ${persen(m2Terdaftar, TARGET_M2)}% luas terdaftar</p>
+        <div class="bar tanah" role="img" aria-label="Progres luas ${persen(m2Terdaftar, TARGET_M2)} persen"><i style="width:${tanahPct}%"></i></div>
+        <div class="land" role="img" aria-label="Peta ${TARGET_M2} meter persegi, ${m2Terdaftar} meter sudah diwakafkan">${Array.from({ length: TARGET_M2 }, (_, i) => `<i style="--p:${Math.max(0, Math.min(1, m2Terdaftar - i)) * 100}%"></i>`).join('')}</div>
+        <p class="note">1 kotak = 1 m². Kotak biru sudah diwakafkan.</p>
       </div>
-      <p class="note">Peta tanah. Satu kotak sama dengan 1 m². Kotak biru sudah diwakafkan.</p>
-      <div class="petak" role="img" aria-label="Peta ${TARGET_M2} meter persegi, ${m2Terdaftar} meter sudah diwakafkan">${Array.from({ length: TARGET_M2 }, (_, i) => `<i class="${i < m2Terdaftar ? 'isi' : ''}"></i>`).join('')}</div>
     </div>
   </section>
 
@@ -105,42 +111,44 @@ app.innerHTML = `
       </form>
       <div class="hasil" id="hasil" aria-live="polite"></div>
     </div>
-  </section>
-
-  <section class="blok" id="donasi">
-    <div class="kepala"><h2>Donasi lewat QRIS dan kotak amal</h2><p class="mute">Donasi tanpa nama dicatat sebagai total, terpisah dari angsuran wakif. Tidak ada nomor rekening yang bisa ditampilkan dulu.</p></div>
-    <div class="dua">
-      <article class="kotak">
-        <b>${I('qr-code')} QRIS</b>
-        <div class="placeholder"><span>Gambar QRIS belum dipasang.<br>Jangan memindai kode dari sumber lain.</span></div>
-      </article>
-      <article class="kotak">
-        <b>${I('box')} Kotak amal</b>
-        <p>Uang di kotak amal masjid dihitung pengurus, lalu masuk ke total donasi mingguan bersama QRIS.</p>
-        <p class="placeholder">Nomor rekening belum dipasang.</p>
-      </article>
+    <div class="tbl" id="tabel-sim">
+      <table>
+        <thead><tr><th>Harga (per meter)</th><th>Jumlah</th><th>Masa (bulan)</th><th>Biaya per bulan</th></tr></thead>
+        <tbody></tbody>
+      </table>
     </div>
   </section>
 
+  <section class="blok" id="donasi">
+    <div class="kepala"><h2>Donasi lewat QRIS</h2><p class="mute">Donasi tanpa nama dicatat terpisah dari angsuran wakif. Gambar QRIS resmi belum dipasang.</p></div>
+    <article class="kotak qris">
+      <b>${I('qr-code')} QRIS</b>
+      <div class="placeholder"><span>Gambar QRIS belum dipasang.<br>Jangan memindai kode dari sumber lain.</span></div>
+    </article>
+  </section>
+
   <section class="blok" id="transparansi">
-    <div class="kepala"><h2>Transparansi</h2><p class="mute">Angka di bawah sama dengan data contoh pengurus. Bukan testimoni.</p></div>
-    <div class="tiga">
-      <div>
-        <h3>Pengeluaran</h3>
-        ${pengeluaran.length ? '' : '<p class="kartu mute">Belum ada pengeluaran yang dicatat.</p>'}
-      </div>
-      <div>
-        <h3>Donasi tercatat</h3>
-        ${donasi.map(d => `<div class="minggu"><span>${esc(d.tgl)}</span><b>${rp(d.n)}</b></div>`).join('')}
-        <p class="note">Total donasi ${rp(danaDonasi)}. Nama pemberi tidak ditampilkan.</p>
-      </div>
-      <div id="wakif">
-        <h3>Daftar wakif</h3>
-        <ul class="daftar">${wakif.map(w => {
-          const lunas = w[4] >= w[3];
-          return `<li><span><b>${esc(w[0])}</b><small class="mute" style="display:block">${esc(w[1])} · ${w[2]} m²</small></span><span class="${lunas ? 'lunas' : 'jalan'}">${lunas ? 'Lunas' : rp(w[4])}</span></li>`;
-        }).join('')}</ul>
-      </div>
+    <div class="kepala"><h2>Transparansi</h2><p class="mute">Angka di bawah sama dengan data contoh pengurus. Geser tabel ke samping bila muatannya panjang.</p></div>
+    <div id="pengeluaran">
+      <h3>Pengeluaran</h3>
+      <div class="tbl"><table>
+        <thead><tr><th>Judul</th><th>Tanggal</th><th>Nominal</th></tr></thead>
+        <tbody>${pengeluaran.length ? pengeluaran.map(x => `<tr><td>${esc(x.ket)}</td><td>${esc(x.tgl)}</td><td>${rp(x.n)}</td></tr>`).join('') : '<tr><td colspan="3">Belum ada pengeluaran yang dicatat.</td></tr>'}</tbody>
+      </table></div>
+    </div>
+    <div id="pemasukan">
+      <h3>Pemasukan per bulan</h3>
+      <div class="tbl"><table>
+        <thead><tr><th>Bulan</th><th>Pemasukan wakif</th><th>Donasi</th><th>Total</th></tr></thead>
+        <tbody>${BULAN.map((b, i) => `<tr><td>${b} 2026</td><td>${pemasukanBulan[i] ? rp(pemasukanBulan[i]) : '-'}</td><td>${donasiBulan[i] ? rp(donasiBulan[i]) : '-'}</td><td>${pemasukanBulan[i] + donasiBulan[i] ? rp(pemasukanBulan[i] + donasiBulan[i]) : '-'}</td></tr>`).join('')}</tbody>
+      </table></div>
+    </div>
+    <div id="wakif">
+      <h3>Daftar wakif</h3>
+      <div class="tbl"><table>
+        <thead><tr><th>No</th><th>Nama</th><th>Alamat</th><th>Luas wakaf</th><th>Nominal</th>${bulanPendek.map(b => `<th>${b}</th>`).join('')}<th>Total</th><th>Sisa</th></tr></thead>
+        <tbody>${wakif.map((w, i) => `<tr><td>${i + 1}</td><td>${esc(w[0])}</td><td>${esc(w[1])}</td><td>${w[2]} m²</td><td>${rp(w[3])}</td>${bulanPendek.map((_, n) => `<td>${n === 11 ? rp(w[4]) : '-'}</td>`).join('')}<td>${rp(w[4])}</td><td>${rp(Math.max(0, w[3] - w[4]))}</td></tr>`).join('')}</tbody>
+      </table></div>
     </div>
   </section>
 
@@ -161,6 +169,7 @@ app.innerHTML = `
     <iframe class="peta" title="Peta kawasan Pesona Gading Cibitung 2" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.openstreetmap.org/export/embed.html?bbox=107.102%2C-6.250%2C107.128%2C-6.229&layer=mapnik&marker=-6.2397%2C107.1148"></iframe>
     <p class="note">Titik peta adalah kawasan Wanajaya, bukan pin persis bangunan masjid. <a href="https://www.openstreetmap.org/?mlat=-6.2397&mlon=107.1148#map=16/-6.2397/107.1148">Buka di OpenStreetMap</a></p>
   </footer>
+</div>
 </div>`;
 
 function hitung() {
@@ -174,6 +183,7 @@ function hitung() {
   const nominal = luas * HARGA;
   const angsur = nominal / dur;
   el.innerHTML = `<p class="mute">Nominal wakaf</p><b>${rp(nominal)}</b><p class="mute">Angsuran per bulan, ${dur} kali</p><b class="oranye">${rp(angsur)}</b><p class="note">Hitungan ini tidak mengirim data dan tidak mendaftarkan wakaf.</p>`;
+  document.querySelector('#tabel-sim tbody').innerHTML = [0.5, 1, 1.5, 2].map(n => `<tr><td>${rp(HARGA)}</td><td>${String(n).replace('.', ',')} m²</td><td>${dur}</td><td>${rp(n * HARGA / dur)}</td></tr>`).join('');
 }
 document.getElementById('hitung').addEventListener('input', hitung);
 document.getElementById('hitung').addEventListener('click', e => {
