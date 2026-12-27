@@ -75,7 +75,7 @@ export function pasang(d) {
   program.nama = p.nama || program.nama;
   program.desk = p.desk || program.desk;
   program.qris = /^\/api\/berkas\/[a-f0-9]{32}\.(jpg|png|webp)$/.test(p.qris || '') ? p.qris : '';
-  wakif = (d.wakif || []).map(w => [w.nama, w.alamat, +w.luas, +w.nominal, +w.terbayar]);
+  wakif = (d.wakif || []).map(w => [w.nama, w.alamat, +w.luas, +w.nominal, +w.terbayar, +w.bulan_ke || 1, +w.durasi || 12]);
   bayar24 = (d.wakif || []).map(w => w.bulan || []);
   pengeluaran = (d.pengeluaran || []).map(x => ({ ket: x.judul, tgl: x.tanggal, n: +x.nominal }));
   donasi = [{ tgl: '', n: +p.donasi || 0 }];

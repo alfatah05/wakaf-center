@@ -4,7 +4,7 @@ import { masukHTML, sayaHTML, bindPortal, wakifTersimpan, ambilWakif } from './d
 import {
   HARGA, TARGET_M2, TARGET_DANA, masjid, program, wakif, pengeluaran,
   m2Terdaftar, danaWakaf, danaDonasi, terkumpul, BELUM_BAYAR, kekurangan,
-  BULAN, pasang, masuk12, donasi12, bayar24, mulai,
+  BULAN, pasang, masuk12, donasi12, mulai,
 } from './data.js';
 
 const rp = n => 'Rp' + Math.round(n).toLocaleString('id-ID');
@@ -14,6 +14,7 @@ const logo = `<svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><rect wid
 const stat = (href, ic, judul, nilai) => `<a class="stat" href="${href}"><span class="grow"><small>${I(ic)}${judul}</small><b>${nilai}</b></span>${I('chevron-right')}</a>`;
 
 const app = document.querySelector('#app');
+const WA_PENGURUS = '';
 
 function halaman() {
   const totalKeluar = pengeluaran.reduce((t, x) => t + x.n, 0);
@@ -24,7 +25,16 @@ function halaman() {
     return { nama: BULAN[m] + ' ' + y, pendek: BULAN[m].slice(0, 3) + ' ' + String(y).slice(2) };
   });
   const bulan12 = seri(12);
-  const bulan24 = seri(24);
+  const kini = new Date();
+  const batas = kini.getFullYear() * 12 + kini.getMonth();
+  const bulanJalan = bulan12.map((b, i) => {
+    const m = (m0 - 1 + i) % 12;
+    const y = y0 + Math.floor((m0 - 1 + i) / 12);
+    return { ...b, i, ym: y * 12 + m };
+  }).filter(b => b.ym <= batas);
+  const bulanPemasukan = bulanJalan.length ? bulanJalan : [bulan12[0] ? { ...bulan12[0], i: 0 } : { nama: '', pendek: '', i: 0 }];
+  const waTeks = encodeURIComponent('Assalamualaikum, saya ingin bertanya tentang wakaf lahan ' + (masjid.nama || ''));
+  const waHref = WA_PENGURUS ? `https://wa.me/${WA_PENGURUS}?text=${waTeks}` : `https://wa.me/?text=${waTeks}`;
   return `
 <header class="site-header">
   <div class="wrap top">
@@ -81,7 +91,6 @@ function halaman() {
   <section class="blok" id="program">
     <div class="kepala">
       <h2>${esc(program.nama)}</h2>
-      <p class="mute">Tanah yang sudah terdaftar ${m2Terdaftar} m² dari ${TARGET_M2} m². Uang yang sudah masuk masih lebih kecil karena sebagian wakif mengangsur.</p>
     </div>
     <div class="kartu program-lay">
       <img src="/hero.jpg" width="1792" height="1008" alt="" loading="lazy">
@@ -96,7 +105,7 @@ function halaman() {
   </section>
 
   <section class="blok" id="cara">
-    <div class="kepala"><h2>Cara berwakaf</h2><p class="mute">Empat langkah. Belum ada pendaftaran otomatis di situs ini.</p></div>
+    <div class="kepala"><h2>Cara berwakaf</h2></div>
     <div class="langkah-grid">
       <article class="langkah"><span class="no">${I('ruler')}</span><div><b>Pilih luas</b><p class="mute">Tentukan berapa meter yang ingin diwakafkan. Harga per meter ${rp(HARGA)}.</p></div></article>
       <article class="langkah"><span class="no">${I('messages-square')}</span><div><b>Hubungi bendahara</b><p class="mute">Nomor bendahara belum dipasang. Pengurus akan menaruh kontak resmi di bagian donasi.</p></div></article>
@@ -106,7 +115,7 @@ function halaman() {
   </section>
 
   <section class="blok" id="simulasi">
-    <div class="kepala"><h2>Simulasi wakaf</h2><p class="mute">Ubah luas dan durasi. Angka mengikuti harga program, bukan penawaran terpisah.</p></div>
+    <div class="kepala"><h2>Simulasi wakaf</h2></div>
     <div class="kartu simulasi">
       <form id="hitung">
         <div class="pilih" role="group" aria-label="Luas cepat">
@@ -121,6 +130,7 @@ function halaman() {
       </form>
       <div class="hasil" id="hasil" aria-live="polite"></div>
     </div>
+    <a class="btn wa" href="${waHref}" target="_blank" rel="noopener">${I('message-circle')}Hubungi pengurus</a>
     <div class="tbl" id="tabel-sim">
       <table>
         <thead><tr><th>Luas</th><th>Harga (per meter)</th><th>Jumlah</th><th>Masa (bulan)</th><th>Biaya per bulan</th></tr></thead>
@@ -130,7 +140,7 @@ function halaman() {
   </section>
 
   <section class="blok" id="donasi">
-    <div class="kepala"><h2>Donasi lewat QRIS</h2><p class="mute">Donasi tanpa nama dicatat terpisah dari angsuran wakif. Gambar QRIS resmi belum dipasang.</p></div>
+    <div class="kepala"><h2>Donasi lewat QRIS</h2></div>
     <article class="kotak qris">
       <b>${I('qr-code')} QRIS</b>
       <div class="placeholder">${program.qris ? `<img src="${esc(program.qris)}" alt="QRIS resmi" width="280" height="280">` : `<span>Gambar QRIS belum dipasang.<br>Jangan memindai kode dari sumber lain.</span>`}</div>
@@ -138,7 +148,7 @@ function halaman() {
   </section>
 
   <section class="blok" id="transparansi">
-    <div class="kepala"><h2>Transparansi</h2><p class="mute">Angka di bawah sama dengan data contoh pengurus. Geser tabel ke samping bila muatannya panjang.</p></div>
+    <div class="kepala"><h2>Transparansi</h2></div>
     <div id="pengeluaran">
       <h3>Pengeluaran</h3>
       <div class="tbl biasa"><table>
@@ -150,9 +160,9 @@ function halaman() {
       <h3>Pemasukan per bulan</h3>
       <div class="tbl biasa"><table>
         <thead><tr><th>Bulan</th><th>Pemasukan wakif</th><th>Donasi</th><th>Total</th></tr></thead>
-        <tbody>${bulan12.map((b, i) => {
-          const masuk = masuk12 ? (masuk12[i] || 0) : (i === 0 ? danaWakaf : 0);
-          const don = donasi12 ? (donasi12[i] || 0) : (i === 0 ? danaDonasi : 0);
+        <tbody>${bulanPemasukan.map(b => {
+          const masuk = masuk12 ? (masuk12[b.i] || 0) : (b.i === 0 ? danaWakaf : 0);
+          const don = donasi12 ? (donasi12[b.i] || 0) : (b.i === 0 ? danaDonasi : 0);
           const tot = masuk + don;
           return `<tr><td>${b.nama}</td><td>${masuk ? rp(masuk) : '-'}</td><td>${don ? rp(don) : '-'}</td><td>${tot ? rp(tot) : '-'}</td></tr>`;
         }).join('')}</tbody>
@@ -160,15 +170,25 @@ function halaman() {
     </div>
     <div id="wakif">
       <h3>Daftar wakif</h3>
-      <div class="tbl lebar"><table>
-        <thead><tr><th>No</th><th>Nama</th><th>Alamat</th><th>Luas wakaf</th><th>Nominal</th>${bulan24.map(b => `<th>${b.pendek}</th>`).join('')}<th>Total</th><th>Sisa</th></tr></thead>
-        <tbody>${wakif.map((w, i) => `<tr><td>${i + 1}</td><td>${esc(w[0])}</td><td>${esc(w[1])}</td><td>${w[2]} m²</td><td>${rp(w[3])}</td>${bulan24.map((_, n) => { const nomb = bayar24 ? (bayar24[i]?.[n] || 0) : (n === 0 ? w[4] : 0); return `<td>${nomb ? rp(nomb) : '-'}</td>`; }).join('')}<td>${rp(w[4])}</td><td>${rp(Math.max(0, w[3] - w[4]))}</td></tr>`).join('')}</tbody>
+      <div class="tbl biasa wakif-lap"><table>
+        <thead><tr><th>No</th><th>Nama</th><th>Alamat</th><th>Luas</th><th>Nominal</th><th>Tahap</th><th>Wakaf masuk</th><th>Sisa</th></tr></thead>
+        <tbody>${wakif.map((w, i) => `<tr><td>${i + 1}</td><td>${esc(w[0])}</td><td>${esc(w[1])}</td><td>${w[2]} m²</td><td>${rp(w[3])}</td><td>${w[5] || 1}/${w[6] || 12}</td><td>${rp(w[4])}</td><td>${rp(Math.max(0, w[3] - w[4]))}</td></tr>`).join('')}</tbody>
+      </table></div>
+      <p class="jumlah-dana"><span>Total dana terkumpul dari wakif</span><b>${rp(danaWakaf)}</b></p>
+      <h3>Akumulasi dana</h3>
+      <div class="tbl biasa"><table>
+        <thead><tr><th>Sumber</th><th>Nominal</th></tr></thead>
+        <tbody>
+          <tr><td>Dana dari donatur</td><td>${rp(danaWakaf)}</td></tr>
+          <tr><td>Dana dari donasi</td><td>${rp(danaDonasi)}</td></tr>
+          <tr><td>Jumlah</td><td>${rp(terkumpul)}</td></tr>
+        </tbody>
       </table></div>
     </div>
   </section>
 
   <section class="blok tanya" id="tanya">
-    <div class="kepala"><h2>Tanya jawab</h2><p class="mute">Ketentuan program ini, bukan fatwa.</p></div>
+    <div class="kepala"><h2>Tanya jawab</h2></div>
     <details open><summary>Apa yang diserahkan saat berwakaf di program ini?</summary><p>Lahan untuk perluasan masjid. Satu meter dihitung ${rp(HARGA)}. Target program ${TARGET_M2} m². Nama wakif, luas, dan sisa kewajiban dicatat. Ini berbeda dari donasi yang tidak mengikat meter.</p></details>
     <details><summary>Apakah tanah yang sudah diwakafkan bisa diminta kembali?</summary><p>Tidak. Wakaf menyerahkan manfaat harta untuk masjid dan tidak kembali menjadi milik pribadi. Yang masih berjalan hanyalah angsuran yang belum lunas, sesuai nominal dan jangka waktu yang dicatat pengurus.</p></details>
     <details><summary>Bagaimana angsuran dihitung?</summary><p>Nominal sama dengan luas dikali ${rp(HARGA)}, lalu dibagi jumlah bulan yang disepakati. Setoran yang sudah masuk tampil di dashboard wakif, per bulan dan di riwayat.</p></details>
@@ -182,7 +202,7 @@ function halaman() {
       <b>${esc(masjid.nama)}</b>
       <p class="mute">${esc(masjid.alamat)}<br>Wanajaya, Cibitung, Bekasi</p>
       <iframe class="peta" title="Peta kawasan Pesona Gading Cibitung 2" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.openstreetmap.org/export/embed.html?bbox=107.102%2C-6.250%2C107.128%2C-6.229&layer=mapnik&marker=-6.2397%2C107.1148"></iframe>
-      <p class="note">Titik peta adalah kawasan Wanajaya, bukan pin persis bangunan masjid. <a href="https://www.openstreetmap.org/?mlat=-6.2397&mlon=107.1148#map=16/-6.2397/107.1148">Buka di OpenStreetMap</a></p>
+      <p class="note"><a href="https://www.openstreetmap.org/?mlat=-6.2397&mlon=107.1148#map=16/-6.2397/107.1148">Buka di OpenStreetMap</a></p>
     </article>
   </section>
 </div>

@@ -61,7 +61,32 @@ export const perBulan = a => BLN.map((_, i) => a.reduce((t, x) => String(x.tgl).
 export const trxList = ()=>wakif.flatMap((w,i)=>w[7].map((h,j)=>({d:iso(h[0]),r:[w[0],h[0]+', '+h[1],rp(h[2]),`t${i}_${j}`]}))).sort((a,b)=>b.d.localeCompare(a.d)).map(x=>x.r);
 export const luasTotal = ()=>wakif.reduce((t,w)=>t+parseFloat(w[2].replace(',','.')),0);
 export const bln24 = Array.from({length:24},(_,i)=>({k:BLN[i%12]+' '+(2026+(i/12|0)),l:BLN[i%12].slice(0,3)+' '+(26+(i/12|0))}));
-export const baris = ()=>[['No','Nama','Alamat','Luas wakaf','Nominal',...bln24.map(b=>b.l),'Total','Sisa'],...wakif.map((w,i)=>[i+1,w[0],w[1],w[2],rp(w[3]),...bln24.map(b=>{const n=w[7].reduce((t,h)=>h[0].endsWith(b.k)?t+h[2]:t,0);return n?rp(n):'-'}),rp(w[4]),rp(Math.max(0,w[3]-w[4]))])];
+export const baris = ()=>[['No','Nama','Alamat','Luas','Nominal','Tahap','Wakaf masuk','Sisa'],...wakif.map((w,i)=>[i+1,w[0],w[1],w[2],rp(w[3]),`${w[6]||1}/${w[5]||12}`,rp(w[4]),rp(Math.max(0,w[3]-w[4]))])];
+export function laporanCsv(){
+  const tglEkspor = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+  const rows = [
+    ['Laporan Wakaf'],
+    [set.app],
+    [masjid.nama],
+    [masjid.alamat],
+    ['Program', prog.nama],
+    ['Tanggal data diekspor', tglEkspor],
+    [],
+    ...baris(),
+    [],
+    ['Total dana terkumpul dari wakif', rp(state.wakafMasuk)],
+    [],
+    ['Sumber', 'Nominal'],
+    ['Dana dari donatur', rp(state.wakafMasuk)],
+    ['Dana dari donasi', rp(sum(donasi))],
+    ['Jumlah', rp(kumpul())],
+    [],
+    ['Bendahara', '', 'Ketua'],
+    [],
+    ['(................)', '', '(................)'],
+  ];
+  return rows.map(r => r.map(x => `"${String(x ?? '').replace(/"/g, '""')}"`).join(';')).join('\n');
+}
 export const SIMPAN={
  prog:v=>{if(state.sampulBaru){state.sampul[state.cur]=state.sampulBaru;try{localStorage.setItem('wakafSampul',JSON.stringify(state.sampul))}catch(e){}}prog.nama=programs[0]=v[0];prog.desk=v[1];prog.target=angka(v[2]);luas.target=+v[3]||luas.target},
  don:v=>{const x={n:angka(v[0]),tgl:v[1],ket:v[2]||'Donasi'};state.editId<0?donasi.push(x):donasi[state.editId]=x},

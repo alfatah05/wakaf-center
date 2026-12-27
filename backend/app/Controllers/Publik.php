@@ -16,7 +16,7 @@ class Publik extends BaseController
             return $this->response->setJSON(['settings' => $this->set($set), 'program' => null]);
         }
         $hitung = Hitung::program($p);
-        $wakif = $db->query('SELECT w.id, d.nama, d.alamat, w.luas_m2, w.nominal, w.tanggal_mulai,
+        $wakif = $db->query('SELECT w.id, d.nama, d.alamat, w.luas_m2, w.nominal, w.durasi_bulan, w.tanggal_mulai,
             (SELECT COALESCE(SUM(nominal),0) FROM transaksi t WHERE t.wakaf_id = w.id AND t.batal_at IS NULL) terbayar
             FROM wakaf w JOIN donatur d ON d.id = w.donatur_id WHERE w.program_id = ? ORDER BY w.id', [$p['id']])->getResultArray();
         $awal = new \DateTimeImmutable(substr($p['created_at'] ?? date('Y-m-01'), 0, 10));
@@ -46,9 +46,12 @@ class Publik extends BaseController
             foreach ($perOrang[$w['id']] ?? [] as $i => $n) {
                 $slot[$i] = $n;
             }
+            $obj = (object) $w;
+            $durasi = Hitung::durasi($obj);
             $orang[] = [
                 'id' => (int) $w['id'], 'nama' => $w['nama'], 'alamat' => $w['alamat'],
                 'luas' => (float) $w['luas_m2'], 'nominal' => (int) $w['nominal'], 'terbayar' => (int) $w['terbayar'],
+                'durasi' => $durasi, 'bulan_ke' => Hitung::bulanKe($w['tanggal_mulai'], $durasi),
                 'bulan' => $slot,
             ];
         }

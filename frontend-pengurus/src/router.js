@@ -2,7 +2,7 @@ import { toast } from './components/toast.js';
 import { key } from './components/card.js';
 import { rp, esc } from './utils/format.js';
 import { api } from './api.js';
-import { state, wakif, donatur, donasi, keluar, baris, programs, muat } from './data/dummy.js';
+import { state, wakif, donatur, donasi, keluar, laporanCsv, programs, muat } from './data/dummy.js';
 import { simpanForm, hapusCatatan } from './data/simpan.js';
 import { sheet, gagal, swap, go, replaceHash, setRenderer } from './native.js';
 import { menu } from './pages/menu.js';
@@ -57,7 +57,7 @@ addEventListener('input',e=>{if(e.target.id=='luasBaru'){const harga=state.harga
 addEventListener('click',e=>{const h=e.target.closest('[data-hapus]');
  if(h){const d=h.dataset.hapus=='d';sheet('Hapus catatan?','Catatan yang dihapus tidak bisa dikembalikan.',async()=>{
   try{await hapusCatatan(d);toast('Catatan dihapus');replaceHash(d?'infaq':'pengeluaran')}catch(err){toast(err.pesan||'Gagal menyimpan')}});return}
- if(e.target.closest('#csv')){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+baris().map(r=>r.map(x=>`"${String(x).replace(/"/g,'""')}"`).join(';')).join('\n')],{type:'text/csv'}));a.download='laporan-wakaf.csv';a.click()}});
+ if(e.target.closest('#csv')){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+laporanCsv()],{type:'text/csv'}));a.download='laporan-wakaf.csv';a.click()}});
 function render(){
  if (!sesi) {
   if (location.hash !== '#login') { replaceHash('login'); return; }

@@ -31,7 +31,7 @@ export async function simpanForm(F) {
       deskripsi: b.Deskripsi || '',
       target_dana: angka(b['Target dana (Rp)'] || 0),
       target_luas: +(b['Target luas (m²)'] || b['Target objek (opsional)'] || 0),
-      harga_per_m2: state.harga || 3000000,
+      harga_per_m2: angka(b['Harga per meter (Rp)'] || state.harga || 0),
     };
     if (b.Status) body.status = status(b.Status);
     if (b['Tampil di website']) body.tampil_publik = b['Tampil di website'] === 'Tidak' ? 0 : 1;
