@@ -1,6 +1,6 @@
 import './style.css';
 import { esc } from './api.js';
-import { masukHTML, sayaHTML, simpanWakif, wakifTersimpan } from './dashboard.js';
+import { masukHTML, sayaHTML, bindPortal, wakifTersimpan } from './dashboard.js';
 import {
   HARGA, TARGET_M2, TARGET_DANA, masjid, program, wakif, pengeluaran,
   m2Terdaftar, danaWakaf, danaDonasi, terkumpul, BELUM_BAYAR, kekurangan,
@@ -229,12 +229,9 @@ function bindHome() {
 }
 
 function bindDash() {
-  document.querySelectorAll('[data-wakif]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      simpanWakif(btn.dataset.wakif);
-      if (location.hash === '#saya') tampil();
-      else location.hash = '#saya';
-    });
+  bindPortal(() => {
+    if (location.hash === '#saya') tampil();
+    else location.hash = '#saya';
   });
 }
 
