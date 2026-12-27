@@ -61,6 +61,8 @@ addEventListener('click',e=>{const h=e.target.closest('[data-hapus]');
 function render(){
  if (!sesi) {
   if (location.hash !== '#login') { replaceHash('login'); return; }
+  gambar();
+  return;
  }
  const hashMentah = location.hash.slice(1);
  const pm = hashMentah.match(/^p(\d+)$/);
