@@ -24,16 +24,13 @@ backend/          tidak dibuka dari browser
 
 Database ada di MySQL, bukan folder.
 
-1. Build ulang, karena aplikasi pengurus sekarang di akar subdomain, bukan di `/admin/`:
-   - `landing`: `npm install && npm run build`
-   - `frontend-pengurus`: `npm install && npm run build`
-   - `backend`: `composer install`
-2. Isi `landing/dist/` (index.html, folder `assets`, gambar) langsung ke dalam `landing-page/`.
-3. Isi `frontend-pengurus/dist/` langsung ke dalam `app-admin/`. Jangan masuk ke subfolder `admin`.
-4. Seluruh folder `backend/` sejajar dengan `landing-page` dan `app-admin`. Isi `.env`: `CI_ENVIRONMENT = production`, `cookie.secure = true`. `app.baseURL` mengikuti subdomain yang memanggil.
-5. Di dalam `landing-page/` dan `app-admin/`, buat folder `api/`. Salin `deploy/api-index.php` menjadi `index.php`. Server ini nginx, jadi `api.htaccess` tidak berpengaruh.
+1. Di GitHub: Actions → Paket server → Run workflow. Workflow ini tidak jalan sendiri.
+2. Unduh artefak `wakaf-tiga-folder`. Di dalamnya sudah ada `landing-page/`, `app-admin/` (termasuk `api/index.php`), dan `backend/` (termasuk `vendor/`).
+3. Salin ketiga folder itu ke `/var/www/wakaf-center/`, timpa yang lama. Jangan menimpa `backend/.env` yang sudah diisi.
+4. Kalau `.env` belum ada, salin `backend/env.contoh` menjadi `backend/.env`. Isi database, `CI_ENVIRONMENT = production`, dan `cookie.secure = true`.
+5. `sudo chown -R www-data:www-data /var/www/wakaf-center/backend/writable`
 6. Di kedua `server { }` nginx, tempel isi `deploy/nginx.conf`, lalu `sudo nginx -t && sudo systemctl reload nginx`. `root` app-wakaf harus folder `app-admin`, `root` wakaf-center harus folder `landing-page`.
-7. Impor `database/schema.sql`. Samakan nama database di `.env`. `backend/writable/` harus bisa ditulis www-data.
+7. Impor `database/schema.sql` kalau belum. Samakan nama database di `.env`.
 
 Cek setelah unggah: buka `https://app-wakaf.nbil.my.id/assets/index-....css` (nama file ada di dalam `index.html`). Kalau 404, folder `assets` belum ikut terunggah atau masih berada di `/admin/assets/`.
 

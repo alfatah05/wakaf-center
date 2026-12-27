@@ -1,0 +1,53 @@
+name: Paket server
+
+on:
+  workflow_dispatch:
+
+jobs:
+  paket:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          coverage: none
+          tools: composer
+
+      - name: Build landing
+        working-directory: landing
+        run: npm ci && npm run build
+
+      - name: Build admin
+        working-directory: frontend-pengurus
+        run: npm ci && npm run build
+
+      - name: Pasang vendor backend
+        working-directory: backend
+        run: composer install --no-dev --no-interaction --prefer-dist --no-progress
+
+      - name: Susun tiga folder
+        run: |
+          set -euo pipefail
+          mkdir -p paket/landing-page/api paket/app-admin/api
+          cp -a landing/dist/. paket/landing-page/
+          cp -a frontend-pengurus/dist/. paket/app-admin/
+          cp deploy/api-index.php paket/landing-page/api/index.php
+          cp deploy/api-index.php paket/app-admin/api/index.php
+          cp -a backend paket/backend
+          rm -rf paket/backend/.env paket/backend/tests
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wakaf-tiga-folder
+          retention-days: 14
+          if-no-files-found: error
+          path: |
+            paket/landing-page
+            paket/app-admin
+            paket/backend
